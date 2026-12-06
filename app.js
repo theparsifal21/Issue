@@ -1,4 +1,31 @@
-const VERSION='2.0.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+
+// Automatic series covers: GCD issue search followed by issue detail.
+const gcdCoverCache=(()=>{try{return JSON.parse(localStorage.getItem('issue-gcd-covers')||'{}')}catch{return {}}})();
+for(const s of CATALOG)if(gcdCoverCache[s.id]?.url)s.cover=gcdCoverCache[s.id].url;
+async function syncGcdCovers(){
+ const api='https://www.comics.org/api/';
+ const get=async u=>{const x=new URL(u,api);if(x.origin!=='https://www.comics.org')throw Error('Unexpected GCD URL');x.searchParams.set('format','json');const r=await fetch(x,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('GCD HTTP '+r.status);return r.json()};
+ for(const s of CATALOG){
+  if(gcdCoverCache[s.id]&&Date.now()-gcdCoverCache[s.id].time<7*86400000)continue;
+  try{
+   const name=s.id==='ucs'?'Ultimate Comics Spider-Man':s.name;
+   const data=await get(api+'series/name/'+encodeURIComponent(name)+'/issue/1/year/'+s.start+'/');
+   const rows=Array.isArray(data)?data:data.results||[];
+   const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+   const hit=rows.find(x=>norm(x.series_name)===norm(name)&&!x.variant_of)||rows.find(x=>norm(x.series_name)===norm(name));
+   if(!hit?.api_url)continue;
+   const issue=await get(hit.api_url);
+   if(!issue.cover)continue;
+   const url=new URL(issue.cover,api);if(url.protocol!=='https:')continue;
+   s.cover=url.href;gcdCoverCache[s.id]={url:s.cover,time:Date.now()};
+   localStorage.setItem('issue-gcd-covers',JSON.stringify(gcdCoverCache));
+   document.querySelectorAll('[data-cover-series="'+s.id+'"]').forEach(el=>{if(!el.querySelector('img')){const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=s.cover;im.onerror=()=>im.remove();el.prepend(im)}});
+  }catch(e){console.warn('GCD cover sync stopped:',e);break}
+  await new Promise(resolve=>setTimeout(resolve,3000));
+ }
+}
+
+const VERSION='2.0.3',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -15,7 +42,7 @@ const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
 const STATUS={none:'Not started',reading:'Reading',completed:'Completed',hold:'On hold',plan:'Plan to read'};
 const status=s=>M.status[s.id]||(pct(s)===100?'completed':started(s)?'reading':'none');
 const hue=id=>({inv:'#3a1b22',usm:'#1b2438',ucs:'#2a1d33'}[id]||'#2a1519');
-const cover=(s,label)=>`<div class="cv" style="--cc:${hue(s.id)}">${!label&&s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:''}<span>${esc(label||s.name)}</span></div>`;
+const cover=(s,label)=>`<div class="cv" ${!label?`data-cover-series="${s.id}"`:``} style="--cc:${hue(s.id)}">${!label&&s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:''}<span>${esc(label||s.name)}</span></div>`;
 const card=s=>`<button class="card" data-s="${s.id}" aria-label="${esc(s.name)}">${cover(s)}<h3>${esc(s.name)}</h3><div class="mu">${s.start} \u00B7 ${done(s)}/${nums(s).length} read</div><div class="bar"><i style="width:${pct(s)}%"></i></div></button>`;
 const bind=()=>$app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>location.hash='#/series/'+b.dataset.s);
 const lastRead=()=>Object.entries(P).filter(([,v])=>v.t).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s&&{s,n:+k.slice(i+1),k,v}}).filter(Boolean);
@@ -148,3 +175,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(
 }).catch(console.warn);
 let reloading;const hadSW=!!navigator.serviceWorker?.controller;navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(hadSW&&!reloading){reloading=1;location.reload()}});
 route();
+
+syncGcdCovers();
