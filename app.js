@@ -28,7 +28,7 @@ home(){
  const lr=lastRead(),inProg=lr.filter(x=>!x.v.done).filter((x,i,a)=>a.findIndex(y=>y.s===x.s)===i).slice(0,8),feat=inProg[0]?.s||CATALOG[0];
  const lib=CATALOG.filter(s=>Store.inLib(s.id)),rec=CATALOG.filter(s=>!Store.inLib(s.id)&&lib.some(l=>l.publisher===s.publisher||l.genres.some(g=>s.genres.includes(g))));
  $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
- <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series and import an issue to begin.')}
+ <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
  <h2>Ultimate Universe library</h2>${lib.length?`<div class="grid">${lib.map(card).join('')}</div>`:empty('Your library is empty. Add a series from Discover.')}
  <h2>Recently added</h2><div id="ra"></div>${rec.length?`<h2>Recommended</h2><div class="grid">${rec.map(card).join('')}</div>`:''}`;
  const first=()=>{const l=lastRead().find(x=>x.s===feat&&!x.v.done);if(l)return`#/read/${l.s.id}/${l.n}`;return`#/read/${feat.id}/${nums(feat)[0]}`};
@@ -36,7 +36,7 @@ home(){
  $app.querySelector('#fl').onclick=()=>{toggleLib(feat.id);views.home()};
  $app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const i=b.dataset.r.lastIndexOf(':');location.hash=`#/read/${b.dataset.r.slice(0,i)}/${b.dataset.r.slice(i+1)}`});
  const imp=Object.entries(M.imports).filter(([k])=>S(k.slice(0,k.lastIndexOf(':')))).sort((a,b)=>b[1]-a[1]).slice(0,6);
- $app.querySelector('#ra').innerHTML=imp.length?`<div class="lst">${imp.map(([k])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s?`<a class="irow" href="#/read/${s.id}/${k.slice(i+1)}">${esc(s.name)} #${issueLabel(k.slice(i+1))}</a>`:''}).join('')}</div>`:empty('Imported issues will appear here.');
+ $app.querySelector('#ra').innerHTML=imp.length?`<div class="lst">${imp.map(([k])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s?`<a class="irow" href="#/read/${s.id}/${k.slice(i+1)}">${esc(s.name)} #${issueLabel(k.slice(i+1))}</a>`:''}).join('')}</div>`:empty('Available issues will appear here.');
  bind()},
 
 discover(){
@@ -70,7 +70,7 @@ async series(id){
  const draw=()=>{const f=q('#f').value;q('#il').innerHTML=nums(s).filter(n=>issueLabel(n).includes(f)).map(n=>{const k=Store.key(id,n),pr=P[k],loc=keys.has(k);
   const st=pr?.done?'Read':pr?'In progress':'Unread';
   return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n))}<div class="mu">${st}${loc?' \u00B7 Local':''}</div></a>`:
-  `<div class="irow">${cover(s,'#'+issueLabel(n))}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc?'ok':''}">${loc?'On this device':'Not imported'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc?'Read':'Import'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
+  `<div class="irow">${cover(s,'#'+issueLabel(n))}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc?'ok':''}">${loc?'On this device':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
   q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=Store.key(id,b.dataset.t);Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
  q('#f').oninput=draw;draw()},
 
@@ -78,9 +78,9 @@ history(){const h=lastRead();$app.innerHTML=`<h1>History</h1><br>${h.length?`<di
 
 async downloads(){
  const [sizes,est]=await Promise.all([Store.sizes(),navigator.storage?.estimate?.().catch(()=>null)]);const ks=Object.keys(sizes).filter(k=>S(k.slice(0,k.lastIndexOf(':')))),tot=ks.reduce((a,k)=>a+sizes[k],0);
- $app.innerHTML=`<h1>Downloads</h1><p class="mu">Imported files on this device: ${ks.length} issues, ${fmt(tot)}${est?.quota?` \u00B7 browser quota ${fmt(est.usage)} / ${fmt(est.quota)}`:''}</p><div class="row"><label class="pri" style="padding:10px 16px;cursor:pointer;border-radius:3px">Import files<input id="bi" type="file" multiple hidden accept=".cbz,.zip,.pdf,image/*"></label><span class="mu">CBR is not supported. Filenames are matched automatically and you can correct them before saving.</span></div><br>${ks.length?`<div class="lst">${ks.map(k=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return`<div class="irow"><div class="g"><b>${esc(s?s.name:k)} #${issueLabel(k.slice(i+1))}</b><div class="mu">${fmt(sizes[k])}</div></div><button data-d="${esc(k)}">Remove file</button></div>`}).join('')}</div>`:empty('No imported issues yet.')}`;
+ $app.innerHTML=`<h1>Downloads</h1><p class="mu">Imported files on this device: ${ks.length} issues, ${fmt(tot)}${est?.quota?` \u00B7 browser quota ${fmt(est.usage)} / ${fmt(est.quota)}`:''}</p><br>${ks.length?`<div class="lst">${ks.map(k=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return`<div class="irow"><div class="g"><b>${esc(s?s.name:k)} #${issueLabel(k.slice(i+1))}</b><div class="mu">${fmt(sizes[k])}</div></div><button data-d="${esc(k)}">Remove file</button></div>`}).join('')}</div>`:empty('No saved issues yet.')}`;
  $app.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Remove this imported file? Your reading progress is kept.')){await Store.delFiles(b.dataset.d);views.downloads()}});
- $app.querySelector('#bi').onchange=e=>importDialog([...e.target.files])},
+ },
 
 settings(){
  const p=Store.prefs();$app.innerHTML=`<h1>Settings</h1><h2>Reading</h2><div class="row"><label>Mode <select id="m"><option value="single">Single</option><option value="double">Double</option><option value="scroll">Scroll</option></select></label><label>Zoom/fit <select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original</option></select></label><label>Direction <select id="d"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label></div>
@@ -98,41 +98,6 @@ settings(){
 };
 Store.getKeys=Store.keys;
 
-// ---------- import with manual correction ----------
-// Match only unambiguous series; repeated names need the publication year or manual selection.
-function guess(name){
- const raw=name.replace(/\.[^.]+$/,'');
- const explicit=raw.match(/#\s*(\d+\s*\/\s*2|\d+(?:\.\d+)?)/);
- const stripped=raw.replace(/\b(?:19|20)\d{2}\b/g,' ').replace(/\b(?:vol(?:ume)?|v)\s*\d+\b/gi,' ');
- const trailing=[...stripped.matchAll(/\b(\d{1,3}(?:\.\d+)?)\b/g)].pop();
- const value=explicit?.[1]||trailing?.[1]||'';
- const n=value?(/\//.test(value)?0.5:Number(value)):'';
- const flat=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
- const title=flat(stripped);
- const year=raw.match(/\b(?:19|20)\d{2}\b/)?.[0];
- let candidates=CATALOG.filter(s=>title.includes(flat(s.name.replace(/ \(Miles Morales\)$/,'')))&&(n===''||nums(s).includes(n)));
- if(/ultimate(?:comics)?spiderman/.test(title)&&!/annual|special|requiem|cataclysm|milesmorales|wizard/.test(title)){
-  candidates=candidates.filter(s=>['usm','ucs','ucsm-miles','usm200'].includes(s.id));
-  if(n===200)candidates=candidates.filter(s=>s.id==='usm200');
-  else if(n>=150)candidates=candidates.filter(s=>s.id==='ucs');
-  else if(year)candidates=candidates.filter(s=>Number(year)===s.start);
-  else if(n<=28)return{s:'',n};
- }else{
-  const max=Math.max(0,...candidates.map(s=>flat(s.name).length));candidates=candidates.filter(s=>flat(s.name).length===max);
-  if(year&&candidates.length>1)candidates=candidates.filter(s=>Number(year)===s.start);
- }
- return{s:candidates.length===1?candidates[0].id:'',n};
-}
-const parseIssue=v=>String(v).trim()==='1/2'?0.5:String(v).trim()===''?NaN:Number(v);
-function importDialog(files){
- const rows=files.map(f=>({f,...guess(f.name)}));
- dlg.innerHTML=`<h3>Check before importing</h3><table>${rows.map((r,i)=>`<tr><td>${esc(r.f.name)}</td><td><select data-i="${i}" data-k="s"><option value="">Choose series</option>${CATALOG.map(s=>`<option value="${s.id}" ${s.id===r.s?'selected':''}>${esc(s.name)} (${s.start})</option>`).join('')}</select></td><td><input data-i="${i}" data-k="n" type="text" inputmode="decimal" style="width:84px" value="${r.n===''?'':issueLabel(r.n)}" aria-label="Issue number"></td></tr>`).join('')}</table><p class="mu">Several files with the same series and issue are combined into one issue.</p><div class="row"><button class="pri" id="ok">Import</button><button id="no">Cancel</button></div>`;
- dlg.showModal();dlg.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>rows[e.dataset.i][e.dataset.k]=e.value);
- dlg.querySelector('#no').onclick=()=>dlg.close();
- dlg.querySelector('#ok').onclick=async()=>{const by={};let bad=0;rows.forEach(r=>{const s=S(r.s);const n=parseIssue(r.n);if(!s||!nums(s).includes(n)){bad++;return}(by[Store.key(r.s,n)]??=[]).push(r.f)});
-  if(bad){toast(bad+' file(s) need a valid series and issue number.');return}
-  try{for(const[k,f]of Object.entries(by)){const old=await Store.getFiles(k);if(old?.length&&!confirm(`Replace existing files for ${k}?`))continue;await Store.putFiles(k,f)}dlg.close();toast('Imported');if(location.hash==='#/downloads')views.downloads()}catch(e){toast('Import failed: '+e.message)}}}
-
 // ---------- reader route ----------
 let cleanup=null;
 async function readRoute(id,n){
@@ -141,9 +106,8 @@ async function readRoute(id,n){
  $app.innerHTML='<div class="sk"></div>';
  let files;try{files=await Store.getFiles(k)}catch(e){$app.innerHTML=empty('Could not read storage: '+esc(e.message));return}
  const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${id}/${m}`:toast('No more issues in this series')};
- if(!files){
-  $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not on your device. Import your own comic file to read it.</p><div class="row"><label class="pri" style="padding:10px 16px;cursor:pointer;border-radius:3px">Import file(s)<input id="fi" type="file" multiple hidden accept=".cbz,.zip,.pdf,image/*"></label><a href="#/series/${id}">Back to issues</a></div>`;
-  $app.querySelector('#fi').onchange=async e=>{try{await Store.putFiles(k,[...e.target.files]);readRoute(id,n)}catch(x){toast('Import failed: '+x.message)}};return}
+ if(!files?.length){
+  $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet.</p><a href="#/series/${id}">Back to issues</a>`;return}
  let r;try{r=await extractPages(files)}catch(e){$app.innerHTML=empty('Could not open this issue: '+esc(e.message),`<p><a href="#/series/${id}">Back</a></p>`);return}
  if(!r.pages.length){$app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p>${r.pdfs.length?'PDF files open in your device viewer. Page-by-page reading is available for CBZ, ZIP and images.':'No readable pages found in this file.'}</p>${r.pdfs.map((f,i)=>`<p><a href="${(window._pu=URL.createObjectURL(f))}" target="_blank" rel="noopener">Open ${esc(f.name)}</a></p>`).join('')}<a href="#/series/${id}">Back to issues</a>`;return}
  cleanup=openReader($app,{title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
