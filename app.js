@@ -144,4 +144,5 @@ if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(
 }).catch(console.warn);
 let reloading;const hadSW=!!navigator.serviceWorker?.controller;navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(hadSW&&!reloading){reloading=1;location.reload()}});
 route();
-
+// Only remote automation: issue numbers. Never interrupt an active reader.
+syncIssueNumbers().then(changed=>{if(changed&&!location.hash.startsWith('#/read/')&&!dlg.open)route()}).catch(console.warn);
