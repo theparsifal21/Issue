@@ -19,6 +19,6 @@ return{
  async delFiles(k){await tx('readwrite',o=>o.delete(k));delete meta.imports[k];this.saveM()},
  keys:()=>tx('readonly',o=>o.getAllKeys()),
  async sizes(){const d=await db;return new Promise(ok=>{const out={},c=d.transaction('files').objectStore('files').openCursor();c.onsuccess=()=>{const cur=c.result;if(!cur)return ok(out);out[cur.key]=(cur.value||[]).reduce((a,f)=>a+f.size,0);cur.continue()};c.onerror=()=>ok(out)})},
- exportJSON:()=>JSON.stringify({app:'ISSUE.',version:'2.0.1',progress,meta},null,1),
+ exportJSON:()=>JSON.stringify({app:'ISSUE.',version:'2.1.0',progress,meta},null,1),
  importJSON(txt){const j=JSON.parse(txt);if(j.app!=='ISSUE.'||!j.progress)throw Error('Not an ISSUE. backup file.');Object.assign(progress,j.progress);Object.assign(meta,j.meta||{});this.saveP();this.saveM()}
 }})();
