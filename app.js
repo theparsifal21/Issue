@@ -1,4 +1,4 @@
-const VERSION='3.0.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.1.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -98,11 +98,37 @@ settings(){
 };
 Store.getKeys=Store.keys;
 
-// Read-only hosted content. No remote providers or uploader.
-const hostedPaths=k=>Array.isArray(HOSTED_ISSUES[k])?HOSTED_ISSUES[k].filter(p=>typeof p==='string'&&/^comics\/[a-zA-Z0-9._/-]+$/.test(p)&&!p.split('/').some(x=>x==='..'||x==='.'||!x)&&/\.(cbz|zip|pdf|jpe?g|png|webp|gif|avif)$/i.test(p)):[];
+// Read-only local library. Files stay on the user's own computer.
+const localLibrary = ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
+const localIssues = Object.create(null);
+async function loadLocalLibrary(){
+ if(!localLibrary)return;
+ try{
+  const res=await fetch('series-index.json',{cache:'no-store'});
+  if(!res.ok)return;
+  const data=await res.json();
+  if(data&&typeof data==='object'&&!Array.isArray(data))Object.assign(localIssues,data);
+ }catch(e){console.warn('Local series index unavailable',e)}
+}
+const hostedPaths=k=>{
+ const list=localIssues[k]||HOSTED_ISSUES[k];
+ return Array.isArray(list)?list.filter(p=>typeof p==='string'&&
+  (p.startsWith('comics/')||(localLibrary&&p.startsWith('series/')))&&
+  !p.includes('\\')&&!p.split('/').some(x=>x==='..'||x==='.'||!x)&&
+  /\.(cbz|zip|pdf|jpe?g|png|webp|gif|avif)$/i.test(p)):[];
+};
 async function hostedFiles(k){
- const files=[];
- for(const p of hostedPaths(k)){const response=await fetch(p);if(!response.ok)throw Error('Comic file unavailable: '+response.status);const blob=await response.blob();if(blob.type.includes('text/html'))throw Error('Comic file is missing');files.push(new File([blob],p.split('/').pop(),{type:blob.type}))}
+ const paths=hostedPaths(k),files=[];
+ for(let i=0;i<paths.length;i+=4){
+  const batch=await Promise.all(paths.slice(i,i+4).map(async p=>{
+   const response=await fetch(p.split('/').map(encodeURIComponent).join('/'));
+   if(!response.ok)throw Error('Comic file unavailable: '+response.status);
+   const blob=await response.blob();
+   if(blob.type.includes('text/html'))throw Error('Comic file is missing');
+   return new File([blob],p.split('/').pop(),{type:blob.type});
+  }));
+  files.push(...batch);
+ }
  return files;
 }
 // ---------- reader route ----------
@@ -111,7 +137,7 @@ async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
  const k=Store.key(id,n),list=nums(s),at=list.indexOf(n);
  $app.innerHTML='<div class="sk"></div>';
- let files;try{files=await Store.getFiles(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not read storage: '+esc(e.message));return}
+ let files;try{files=await Store.getFiles(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message));return}
  const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${id}/${m}`:toast('No more issues in this series')};
  if(!files?.length){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet.</p><a href="#/series/${id}">Back to issues</a>`;return}
@@ -129,10 +155,10 @@ async function route(){
  try{if(r==='read')await readRoute(a,+b);else await (views[r]||views.home)(a);if(r!=='read')window.scrollTo(0,0)}catch(e){$app.innerHTML=empty('Something went wrong: '+esc(e.message),'<p><a href="#/home">Go home</a></p>')}}
 addEventListener('hashchange',route);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installEvent=e});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{
+if(!localLibrary&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{
  const ask=w=>toast('Update available',['Reload',()=>w.postMessage('SKIP_WAITING')]);
  if(reg.waiting&&navigator.serviceWorker.controller)ask(reg.waiting);
  reg.addEventListener('updatefound',()=>{const w=reg.installing;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)ask(w)})})
 }).catch(console.warn);
 let reloading;const hadSW=!!navigator.serviceWorker?.controller;navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(hadSW&&!reloading){reloading=1;location.reload()}});
-route();
+loadLocalLibrary().then(route);
