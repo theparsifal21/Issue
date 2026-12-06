@@ -15,7 +15,7 @@ const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
 const STATUS={none:'Not started',reading:'Reading',completed:'Completed',hold:'On hold',plan:'Plan to read'};
 const status=s=>M.status[s.id]||(pct(s)===100?'completed':started(s)?'reading':'none');
 const hue=id=>({inv:'#3a1b22',usm:'#1b2438',ucs:'#2a1d33'}[id]||'#2a1519');
-const cover=(s,label)=>`<div class="cv" style="--cc:${hue(s.id)}">${s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:''}<span>${esc(label||s.name)}</span></div>`;
+const cover=(s,label)=>`<div class="cv" style="--cc:${hue(s.id)}">${!label&&s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:''}<span>${esc(label||s.name)}</span></div>`;
 const card=s=>`<button class="card" data-s="${s.id}" aria-label="${esc(s.name)}">${cover(s)}<h3>${esc(s.name)}</h3><div class="mu">${s.start} \u00B7 ${done(s)}/${nums(s).length} read</div><div class="bar"><i style="width:${pct(s)}%"></i></div></button>`;
 const bind=()=>$app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>location.hash='#/series/'+b.dataset.s);
 const lastRead=()=>Object.entries(P).filter(([,v])=>v.t).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s&&{s,n:+k.slice(i+1),k,v}}).filter(Boolean);
