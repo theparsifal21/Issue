@@ -14,5 +14,29 @@ const CATALOG=[
 {"id":"abs-catwoman","name":"Absolute Catwoman","publisher":"DC","start":2026,"end":"present","count":4,"status":"Ongoing / catalog snapshot","writers":[],"artists":[],"genres":["Superhero","Absolute Universe"],"cover":"","url":"https://www.comics.org/universe/577/issues/","desc":"A new interpretation of Selina Kyle."},
 {"id":"abs-cassandra","name":"Absolute Cassandra Cain: The Shadow's Hand","publisher":"DC","start":2026,"end":"present","count":1,"status":"Ongoing / catalog snapshot","writers":[],"artists":[],"genres":["Superhero","Absolute Universe"],"cover":"","url":"https://www.comics.org/universe/577/issues/","desc":"A Cassandra Cain story in the Absolute Universe."}
 ];
-const nums=s=>[...Array.from({length:s.count},(_,i)=>i+1),...(s.extra||[])];
+// Keep baseline and imported numbers; never remove existing issues or reading progress.
+const issueNumbers=(()=>{try{return JSON.parse(localStorage.getItem('issue-numbers')||'{}')||{}}catch{return {}}})();
+const nums=s=>[...new Set([...Array.from({length:s.count},(_,i)=>i+1),...(s.extra||[]),...(Array.isArray(issueNumbers[s.id])?issueNumbers[s.id]:[])])].sort((a,b)=>a-b);
+function rememberIssue(id,n){if(!Number.isSafeInteger(n)||n<1||n>10000)return;const s=CATALOG.find(x=>x.id===id);if(!s||nums(s).includes(n))return;issueNumbers[id]=[...(issueNumbers[id]||[]),n];try{localStorage.setItem('issue-numbers',JSON.stringify(issueNumbers))}catch{}}
+async function syncIssueNumbers(){
+ const key='issue-number-check';try{if(Date.now()-Number(localStorage.getItem(key)||0)<86400000)return false;localStorage.setItem(key,String(Date.now()))}catch{}
+ let changed=false;
+ for(const s of CATALOG.filter(x=>x.id.startsWith('abs-'))){
+  try{
+   const url='https://www.comics.org/api/series/name/'+encodeURIComponent(s.name)+'/year/'+s.start+'/?format=json';
+   const res=await fetch(url,{signal:AbortSignal.timeout(10000),credentials:'omit'});
+   if(res.status===429||res.status===403)break;
+   if(!res.ok)continue;
+   const body=await res.json(),rows=Array.isArray(body)?body:body.results;
+   if(!Array.isArray(rows))continue;
+   const matches=rows.filter(x=>x.name===s.name&&Number(x.year_began)===s.start&&x.country==='us'&&x.language==='en');
+   if(matches.length!==1||!Array.isArray(matches[0].issue_descriptors))continue;
+   for(const d of matches[0].issue_descriptors){
+    const m=String(d).trim().match(/^#?\s*(\d+)$/);if(!m)continue;
+    const n=Number(m[1]);if(n>0&&n<=10000&&!nums(s).includes(n)){rememberIssue(s.id,n);changed=true}
+   }
+  }catch(e){console.warn('Issue number sync unavailable',e);break}
+ }
+ return changed;
+}
 const years=s=>s.start+'\u2013'+s.end;
