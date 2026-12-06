@@ -1,4 +1,4 @@
-const VERSION='3.0.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.0.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -67,10 +67,10 @@ async series(id){
  q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};q('#lb').onclick=()=>{toggleLib(id);views.series(id)};
  q('#go').onclick=()=>{const l=lastRead().find(x=>x.s===s);location.hash=`#/read/${id}/${l?l.n:nums(s)[0]}`};
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
- const draw=()=>{const f=q('#f').value;q('#il').innerHTML=nums(s).filter(n=>issueLabel(n).includes(f)).map(n=>{const k=Store.key(id,n),pr=P[k],loc=keys.has(k);
+ const draw=()=>{const f=q('#f').value;q('#il').innerHTML=nums(s).filter(n=>issueLabel(n).includes(f)).map(n=>{const k=Store.key(id,n),pr=P[k],loc=keys.has(k),host=hostedPaths(k).length>0;
   const st=pr?.done?'Read':pr?'In progress':'Unread';
-  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n))}<div class="mu">${st}${loc?' \u00B7 Local':''}</div></a>`:
-  `<div class="irow">${cover(s,'#'+issueLabel(n))}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc?'ok':''}">${loc?'On this device':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
+  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n))}<div class="mu">${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
+  `<div class="irow">${cover(s,'#'+issueLabel(n))}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
   q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=Store.key(id,b.dataset.t);Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
  q('#f').oninput=draw;draw()},
 
@@ -98,13 +98,20 @@ settings(){
 };
 Store.getKeys=Store.keys;
 
+// Read-only hosted content. No remote providers or uploader.
+const hostedPaths=k=>Array.isArray(HOSTED_ISSUES[k])?HOSTED_ISSUES[k].filter(p=>typeof p==='string'&&/^comics\/[a-zA-Z0-9._/-]+$/.test(p)&&!p.split('/').some(x=>x==='..'||x==='.'||!x)&&/\.(cbz|zip|pdf|jpe?g|png|webp|gif|avif)$/i.test(p)):[];
+async function hostedFiles(k){
+ const files=[];
+ for(const p of hostedPaths(k)){const response=await fetch(p);if(!response.ok)throw Error('Comic file unavailable: '+response.status);const blob=await response.blob();if(blob.type.includes('text/html'))throw Error('Comic file is missing');files.push(new File([blob],p.split('/').pop(),{type:blob.type}))}
+ return files;
+}
 // ---------- reader route ----------
 let cleanup=null;
 async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
  const k=Store.key(id,n),list=nums(s),at=list.indexOf(n);
  $app.innerHTML='<div class="sk"></div>';
- let files;try{files=await Store.getFiles(k)}catch(e){$app.innerHTML=empty('Could not read storage: '+esc(e.message));return}
+ let files;try{files=await Store.getFiles(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not read storage: '+esc(e.message));return}
  const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${id}/${m}`:toast('No more issues in this series')};
  if(!files?.length){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet.</p><a href="#/series/${id}">Back to issues</a>`;return}
