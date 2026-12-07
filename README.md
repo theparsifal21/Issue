@@ -1,6 +1,10 @@
-# ISSUE. v3.3.0 — Ultimate Universe
+# ISSUE. v3.4.0 — Ultimate Universe
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 709 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
+
+## Local PC library in the browser
+
+Open ISSUE on GitHub Pages in Chrome or Edge, then Settings > Local library > Select series folder. Choose the existing series directory on your PC. Use the compatible folder picker if the primary picker is unavailable. The folder is indexed without transferring images, copying them into browser storage, or changing files. Local comics are preferred to Google Drive if both are available (previously saved imported issues take precedence). Pages are read only when opening an issue. The selected folder is held in memory: select it again after reloading. Rescan refreshes a directory handle, or select again with the compatible picker. The local library works independently of Google authentication. Reading progress uses the existing browser storage. The existing Python localhost launcher remains optional.
 
 ## Private Google Drive library (no running PC required)
 
@@ -54,4 +58,4 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 - https://www.marvel.com/comics/series
 
 ## Deployment
-GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.3.0. Browser testing and live deployment verification remain outstanding.
+GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.4.0. Browser testing and live deployment verification remain outstanding.
