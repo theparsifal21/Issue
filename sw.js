@@ -1,4 +1,4 @@
-const CACHE='issue-v3.3.0',SHELL=['./','./index.html','./style.css','./app.js','./drive.js','./reader.js','./storage.js','./catalog.js','./issues.js','./manifest.json','./icon.svg'],JSZ='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+const CACHE='issue-v3.4.0',SHELL=['./','./index.html','./style.css','./app.js','./drive.js','./local-library.js','./reader.js','./storage.js','./catalog.js','./issues.js','./manifest.json','./icon.svg'],JSZ='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(SHELL.map(p=>new Request(p,{cache:'reload'})));for(const p of ['./icon-192.png','./icon-512.png',JSZ])try{await c.add(p)}catch{}await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('issue-v')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting()});
