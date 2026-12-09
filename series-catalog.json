@@ -1240,5 +1240,230 @@
     "issues": [
       1
     ]
+  },
+  {
+    "id": "am-amazon",
+    "name": "Amazon",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-assassins",
+    "name": "Assassins",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-doctor-strangefate",
+    "name": "Doctor Strangefate",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-jlx",
+    "name": "JLX",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-legends-of-the-dark-claw",
+    "name": "Legends of the Dark Claw",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-super-soldier",
+    "name": "Super-Soldier",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-bruce-wayne-agent-of-s-h-i-e-l-d",
+    "name": "Bruce Wayne: Agent of S.H.I.E.L.D.",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-bullets-and-bracelets",
+    "name": "Bullets and Bracelets",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-magneto-and-the-magnetic-men",
+    "name": "Magneto and the Magnetic Men",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-speed-demon",
+    "name": "Speed Demon",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-spider-boy",
+    "name": "Spider-Boy",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-x-patrol",
+    "name": "X-Patrol",
+    "start": 1996,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-bat-thing",
+    "name": "Bat-Thing",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-dark-claw-adventures",
+    "name": "Dark Claw Adventures",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-generation-hex",
+    "name": "Generation Hex",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-jlx-unleashed",
+    "name": "JLX Unleashed",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-lobo-the-duck",
+    "name": "Lobo the Duck",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-super-soldier-man-of-war",
+    "name": "Super-Soldier: Man of War",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-challengers-of-the-fantastic",
+    "name": "Challengers of the Fantastic",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-the-exciting-x-patrol",
+    "name": "The Exciting X-Patrol",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-iron-lantern",
+    "name": "Iron Lantern",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-the-magnetic-men-featuring-magneto",
+    "name": "The Magnetic Men featuring Magneto",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-spider-boy-team-up",
+    "name": "Spider-Boy Team-Up",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-thorion-of-the-new-asgods",
+    "name": "Thorion of the New Asgods",
+    "start": 1997,
+    "issues": [
+      1
+    ]
+  },
+  {
+    "id": "am-dc-vs-marvel",
+    "name": "DC vs. Marvel",
+    "start": 1996,
+    "issues": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "am-all-access",
+    "name": "DC Marvel All Access",
+    "start": 1996,
+    "issues": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "am-unlimited-access",
+    "name": "Unlimited Access",
+    "start": 1997,
+    "issues": [
+      1,
+      2,
+      3,
+      4
+    ]
   }
 ]
