@@ -1,6 +1,10 @@
-# ISSUE. v3.4.0 — Ultimate Universe
+# ISSUE. v3.5.0 — Ultimate Universe
 
-Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 709 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
+Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
+
+## Prepared folder structure
+
+The supplied ISSUE-series-folder-structure.zip contains 58 series folders and 677 issue folders under series/. The matching reference is folder-layout.json. All 677 paths were tested with synthetic page files in the browser indexer; names match the catalog, including Ultimate Six #0 (added for compatibility with the supplied structure), Ultimate Vision #0, Cataclysm #0.1, the X-Men Wizard Special #1/2, and year-labelled Spider-Man volumes. The remaining catalog entries are preserved; they are not present in the supplied template. The separate extras/ folder is not indexed. Put image files in the numbered issue folders and select only series/. Empty local folders are not marked available; Google Drive indexes issue folder names and checks for readable pages when an issue is opened. Do not upload empty placeholders expecting readable comics. Original files and progress are untouched.
 
 ## Local PC library in the browser
 
@@ -58,4 +62,4 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 - https://www.marvel.com/comics/series
 
 ## Deployment
-GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.4.0. Browser testing and live deployment verification remain outstanding.
+GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.5.0. Browser testing and live deployment verification remain outstanding.
