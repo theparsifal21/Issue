@@ -33,23 +33,40 @@ def index_library(root, overrides=None):
     overrides = overrides or {}
     by_id = {s["id"]: s for s in CATALOG}
     aliases = defaultdict(set)
+    extra = {
+        "usm": ["Ultimate Spider-Man v1"],
+        "ucs": ["Ultimate Spider-Man v2", "Ultimate Spider-Man 2"],
+        "ucsm-miles": ["Ultimate Spider-Man v3", "Ultimate Spider-Man 3", "Ultimate Comics Spider-Man", "Ultimate Comics All New Spider-Man"],
+        "uav": ["Ultimate Avengers 1", "Ultimate Comics Avengers 1"],
+        "ucult": ["Ultimate Comics Ultimates", "Ultimate Ultimates", "Ultimate The Ultimates"],
+        "ucxm": ["Ultimate X-Men v2", "Ultimate X-Men 2"], "uxm": ["Ultimate X-Men v1"],
+        "ucim": ["Ultimate Iron Man v3", "Ultimate Iron Man 3"], "uim": ["Ultimate Iron Man v1"],
+        "miles": ["Ultimate Miles Morales"],
+    }
     for s in CATALOG:
-        for name in (s["name"], s["name"].removeprefix("The ")):
+        names = [s["name"], s["name"].removeprefix("The "), *extra.get(s["id"], [])]
+        if s["name"].startswith("Ultimate Comics:"):
+            short = re.sub(r"^Ultimate Comics:\s*", "Ultimate ", s["name"])
+            names.extend([short, re.sub(r"^Ultimate The ", "Ultimate ", short)])
+            if s["id"] == "ucsm-miles":
+                names.append("Ultimate Spider-Man")
+        for name in names:
             aliases[norm(name)].add(s["id"])
-    for name, ids in {
-        "Ultimate Comics Spider-Man": ["ucs", "ucsm-miles"],
-        "Ultimate Comics Spider-Man Miles Morales": ["ucsm-miles"],
-        "Ultimate Comics All New Spider-Man": ["ucsm-miles"],
-        "Ultimate Comics Ultimates": ["ucult"],
-        "Ultimate Spider-Man v1": ["usm"], "Ultimate Spider-Man v2": ["ucs"], "Ultimate Spider-Man v3": ["ucsm-miles"],
-        "Ultimate Avengers 1": ["uav"], "Ultimate Avengers 2": ["uav2"], "Ultimate Avengers 3": ["uav3"],
-        "Ultimate Avengers vs New Ultimates": ["uavnu"], "Ultimate Armor Wars": ["uarmor"],
-        "Ultimate Captain America": ["ucap"], "Ultimate Doom": ["udoom"], "Ultimate Enemy": ["uenemy"],
-        "Ultimate Hawkeye": ["uhawk"], "Ultimate Mystery": ["umyst"], "Ultimate Thor": ["uthor"],
-        "Ultimate X": ["ux"], "Ultimate New Ultimates": ["unewult"],
-        "Ultimates": ["ult"], "Ultimates 2": ["ult2"], "Ultimates 3": ["ult3"],
-    }.items():
-        aliases[norm(name)].update(ids)
+
+    def raw_candidates(name):
+        yr = re.search(r"(?:\(|\s)(19\d{2}|20\d{2})\)?$", name.strip())
+        base = name[:yr.start()].strip() if yr else name
+        ids = aliases.get(norm(base), set())
+        return [i for i in ids if not yr or by_id[i]["start"] == int(yr.group(1))]
+
+    siblings = [p.name for p in root.iterdir() if p.is_dir() and not p.is_symlink()]
+    def resolve(name):
+        ids = raw_candidates(name)
+        if len(ids) <= 1:
+            return ids
+        explicit = {a[0] for n in siblings if n != name for a in [raw_candidates(n)] if len(a) == 1}
+        remain = [i for i in ids if i not in explicit]
+        return remain if len(remain) == 1 and norm(by_id[remain[0]]["name"]) == norm(name) else ids
 
     index, skipped, conflicts = {}, [], set()
     for folder in sorted(root.iterdir(), key=lambda p: natural(p.name)):
@@ -59,14 +76,9 @@ def index_library(root, overrides=None):
         if name in overrides:
             candidates = [overrides[name]] if overrides[name] in by_id else []
         else:
-            candidates = list(aliases.get(norm(name), []))
-            if not candidates:
-                yr = re.search(r"(?:\(|\s)(19\d{2}|20\d{2})\)?$", name)
-                if yr:
-                    base = name[:yr.start()].strip()
-                    candidates = [i for i in aliases.get(norm(base), []) if by_id[i]["start"] == int(yr.group(1))]
+            candidates = resolve(name)
         if len(candidates) != 1:
-            skipped.append({"folder": name, "reason": "ambiguous or unknown series", "candidates": candidates})
+            skipped.append({"folder": name, "reason": "ambiguous or unknown series; keep year or volume in folder name", "candidates": candidates})
             continue
         sid = candidates[0]
         valid = by_id[sid]["issues"]
