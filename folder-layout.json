@@ -1,0 +1,1031 @@
+{
+  "root": "series",
+  "source": "ISSUE-series-folder-structure.zip",
+  "series": [
+    {
+      "folder": "All-New Ultimates",
+      "id": "allnewult",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "folder": "Cataclysm",
+      "id": "cat-pro",
+      "issues": [
+        0.1
+      ]
+    },
+    {
+      "folder": "Cataclysm The Ultimates' Last Stand",
+      "id": "cat",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Cataclysm Ultimate Spider-Man",
+      "id": "catsm",
+      "issues": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "folder": "Cataclysm Ultimate X-Men",
+      "id": "catxm",
+      "issues": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "folder": "Cataclysm Ultimates",
+      "id": "catult",
+      "issues": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "folder": "Miles Morales Ultimate Spider-Man",
+      "id": "miles",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "folder": "The Ultimates",
+      "id": "ult",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "folder": "The Ultimates 2",
+      "id": "ult2",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "folder": "The Ultimates 3",
+      "id": "ult3",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Adventures",
+      "id": "uadv",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Captain America Annual",
+      "id": "ucapann",
+      "issues": [
+        1
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Armor Wars",
+      "id": "uarmor",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Avengers",
+      "id": "uav",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Avengers 2",
+      "id": "uav2",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Avengers 3",
+      "id": "uav3",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Avengers vs New Ultimates",
+      "id": "uavnu",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Captain America",
+      "id": "ucap",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Doom",
+      "id": "udoom",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Enemy",
+      "id": "uenemy",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Hawkeye",
+      "id": "uhawk",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Iron Man",
+      "id": "ucim",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Mystery",
+      "id": "umyst",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics New Ultimates",
+      "id": "unewult",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Spider-Man (2009)",
+      "id": "ucs",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Spider-Man (2011)",
+      "id": "ucsm-miles",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ]
+    },
+    {
+      "folder": "Ultimate Comics The Ultimates",
+      "id": "ucult",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Thor",
+      "id": "uthor",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics Wolverine",
+      "id": "ucwol",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Comics X",
+      "id": "ux",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Comics X-Men",
+      "id": "ucxm",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ]
+    },
+    {
+      "folder": "Ultimate Daredevil and Elektra",
+      "id": "ude",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Elektra",
+      "id": "uele",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Extinction",
+      "id": "uext",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Fallout",
+      "id": "ufall",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Fantastic Four",
+      "id": "uff",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60
+      ]
+    },
+    {
+      "folder": "Ultimate Fantastic Four Annual",
+      "id": "uffann",
+      "issues": [
+        1,
+        2
+      ]
+    },
+    {
+      "folder": "Ultimate FF",
+      "id": "ultimateff",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate Human",
+      "id": "uhuman",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Iron Man",
+      "id": "uim",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Iron Man II",
+      "id": "uim2",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Marvel Team-Up",
+      "id": "umtu",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "folder": "Ultimate Nightmare",
+      "id": "unight",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Origins",
+      "id": "uorig",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate Power",
+      "id": "upower",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "folder": "Ultimate Secret",
+      "id": "usecret",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Six",
+      "id": "usix",
+      "issues": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "folder": "Ultimate Spider-Man",
+      "id": "usm",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133
+      ]
+    },
+    {
+      "folder": "Ultimate Spider-Man Annual",
+      "id": "usmann",
+      "issues": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "folder": "Ultimate Vision",
+      "id": "uvision",
+      "issues": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimate War",
+      "id": "uwar",
+      "issues": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "folder": "Ultimate Wolverine vs. Hulk",
+      "id": "uwvh",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "folder": "Ultimate X-Men",
+      "id": "uxm",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100
+      ]
+    },
+    {
+      "folder": "Ultimate X-Men Annual",
+      "id": "uxmann",
+      "issues": [
+        1,
+        2
+      ]
+    },
+    {
+      "folder": "Ultimate X-Men Wizard Special",
+      "id": "uxmhalf",
+      "issues": [
+        0.5
+      ]
+    },
+    {
+      "folder": "Ultimate X4",
+      "id": "ux4",
+      "issues": [
+        1,
+        2
+      ]
+    },
+    {
+      "folder": "Ultimatum",
+      "id": "ultimatum",
+      "issues": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "folder": "Ultimatum Spider-Man Requiem",
+      "id": "usmreq",
+      "issues": [
+        1,
+        2
+      ]
+    }
+  ]
+}
