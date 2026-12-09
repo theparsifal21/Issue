@@ -47,6 +47,8 @@ const DriveLibrary=(()=>{
  function candidates(name){
   const years=String(name).match(/(?:\(|\s)(19\d{2}|20\d{2})\)?$/);
   const key=norm(years?name.slice(0,years.index):name);
+  const aliases={ultimatespidermanv1:'usm',ultimatespidermanv2:'ucs',ultimatespidermanv3:'ucsm-miles',ultimateavengers1:'uav',ultimateavengers2:'uav2',ultimateavengers3:'uav3',ultimateavengersvsnewultimates:'uavnu',ultimatearmorwars:'uarmor',ultimatecaptainamerica:'ucap',ultimatedoom:'udoom',ultimateenemy:'uenemy',ultimatehawkeye:'uhawk',ultimatemystery:'umyst',ultimatethor:'uthor',ultimatex:'ux',ultimatenewultimates:'unewult'};
+  if(aliases[key]){const s=CATALOG.find(s=>s.id===aliases[key]);return s&&(!years||s.start===Number(years[1]))?[s]:[]}
   let rows=CATALOG.filter(s=>[norm(s.name),norm(s.name.replace(/^The /,'')),...(s.id==='ucsm-miles'?['ultimatecomicsspiderman','ultimatecomicsallnewspiderman']:[]),...(s.id==='ucult'?['ultimatecomicsultimates']:[])].includes(key));
   if(years)rows=rows.filter(s=>s.start===Number(years[1]));
   return rows;
@@ -107,6 +109,7 @@ const DriveLibrary=(()=>{
  async function files(k){
   if(!has(k))return [];
   const pages=(await children(index[k])).filter(f=>/\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  if(!pages.length)throw Error('This Drive issue folder is empty. Add page images, then reopen the issue.');
   const result=[];
   for(let i=0;i<pages.length;i+=4){
    result.push(...await Promise.all(pages.slice(i,i+4).map(async p=>{
