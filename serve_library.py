@@ -42,6 +42,11 @@ def index_library(root, overrides=None):
         "ucxm": ["Ultimate X-Men v2", "Ultimate X-Men 2"], "uxm": ["Ultimate X-Men v1"],
         "ucim": ["Ultimate Iron Man v3", "Ultimate Iron Man 3"], "uim": ["Ultimate Iron Man v1"],
         "miles": ["Ultimate Miles Morales"],
+        "am-dc-vs-marvel": ["Marvel vs DC", "Marvel Comics vs DC", "DC versus Marvel", "Marvel versus DC", "DC vs Marvel Comics"],
+        "am-all-access": ["All Access", "DC Marvel All Access", "DC and Marvel All Access"],
+        "am-the-exciting-x-patrol": ["Exciting X-Patrol"],
+        "am-the-magnetic-men-featuring-magneto": ["Magnetic Men featuring Magneto"],
+        "am-legends-of-the-dark-claw": ["Dark Claw"],
     }
     for s in CATALOG:
         names = [s["name"], s["name"].removeprefix("The "), *extra.get(s["id"], [])]
