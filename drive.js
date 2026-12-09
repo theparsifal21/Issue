@@ -44,13 +44,37 @@ const DriveLibrary=(()=>{
   }while(pageToken);
   return all;
  }
- function candidates(name){
-  const years=String(name).match(/(?:\(|\s)(19\d{2}|20\d{2})\)?$/);
-  const key=norm(years?name.slice(0,years.index):name);
-  const aliases={ultimatespidermanv1:'usm',ultimatespidermanv2:'ucs',ultimatespidermanv3:'ucsm-miles',ultimateavengers1:'uav',ultimateavengers2:'uav2',ultimateavengers3:'uav3',ultimateavengersvsnewultimates:'uavnu',ultimatearmorwars:'uarmor',ultimatecaptainamerica:'ucap',ultimatedoom:'udoom',ultimateenemy:'uenemy',ultimatehawkeye:'uhawk',ultimatemystery:'umyst',ultimatethor:'uthor',ultimatex:'ux',ultimatenewultimates:'unewult'};
-  if(aliases[key]){const s=CATALOG.find(s=>s.id===aliases[key]);return s&&(!years||s.start===Number(years[1]))?[s]:[]}
-  let rows=CATALOG.filter(s=>[norm(s.name),norm(s.name.replace(/^The /,'')),...(s.id==='ucsm-miles'?['ultimatecomicsspiderman','ultimatecomicsallnewspiderman']:[]),...(s.id==='ucult'?['ultimatecomicsultimates']:[])].includes(key));
-  if(years)rows=rows.filter(s=>s.start===Number(years[1]));
+ // Accept original and simplified names without changing series IDs.
+ const extraAliases={
+  usm:['Ultimate Spider-Man v1'],ucs:['Ultimate Spider-Man v2','Ultimate Spider-Man 2'],
+  'ucsm-miles':['Ultimate Spider-Man v3','Ultimate Spider-Man 3','Ultimate Comics Spider-Man','Ultimate Comics All New Spider-Man'],
+  uav:['Ultimate Avengers 1','Ultimate Comics Avengers 1'],
+  ucult:['Ultimate Comics Ultimates','Ultimate Ultimates','Ultimate The Ultimates'],
+  ucxm:['Ultimate X-Men v2','Ultimate X-Men 2'],uxm:['Ultimate X-Men v1'],
+  ucim:['Ultimate Iron Man v3','Ultimate Iron Man 3'],uim:['Ultimate Iron Man v1'],
+  miles:['Ultimate Miles Morales'],
+ };
+ function rawCandidates(name){
+  const value=String(name).trim(),year=value.match(/(?:\(|\s)(19\d{2}|20\d{2})\)?$/);
+  const key=norm(year?value.slice(0,year.index):value);
+  return CATALOG.filter(s=>{
+   const aliases=[s.name,s.name.replace(/^The /,''),...(extraAliases[s.id]||[])];
+   if(/^Ultimate Comics:/i.test(s.name)){
+    const short=s.name.replace(/^Ultimate Comics:\s*/i,'Ultimate ');
+    aliases.push(short,short.replace(/^Ultimate The /i,'Ultimate '));
+    if(s.id==='ucsm-miles')aliases.push('Ultimate Spider-Man');
+   }
+   return aliases.some(x=>norm(x)===key)&&(!year||s.start===Number(year[1]));
+  });
+ }
+ function candidates(name,siblings=[]){
+  const rows=rawCandidates(name);
+  if(rows.length<=1)return rows;
+  // A bare original title can retain its original ID when the other volumes
+  // have their own explicitly identified folders in the same selected library.
+  const explicit=new Set(siblings.filter(x=>x!==name).map(rawCandidates).filter(a=>a.length===1).map(a=>a[0].id));
+  const remain=rows.filter(s=>!explicit.has(s.id));
+  if(remain.length===1&&norm(remain[0].name)===norm(name))return remain;
   return rows;
  }
  function number(name){
@@ -82,8 +106,8 @@ const DriveLibrary=(()=>{
    for(let i=0;i<folders.length;i++){
     if(run!==generation)throw Error('Scan cancelled.');
     const folder=folders[i];onProgress(i+1,folders.length);
-    const matches=candidates(folder.name),label='Folder '+folder.source+' / '+folder.name;
-    if(matches.length!==1){missing.push(label+' (unknown or ambiguous series)');continue}
+    const matches=candidates(folder.name,folders.map(f=>f.name)),label='Folder '+folder.source+' / '+folder.name;
+    if(matches.length!==1){missing.push(label+' (unknown or ambiguous series; keep year or volume in the folder name)');continue}
     const s=matches[0],valid=nums(s);
     let sub;
     try{sub=(await children(folder.id)).filter(f=>f.mimeType===folderMime)}
