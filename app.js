@@ -1,4 +1,4 @@
-const VERSION='3.6.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -9,6 +9,8 @@ if(localStorage.getItem('issue-col'))document.body.classList.add('col');
 const toast=(m,btn)=>{const t=document.querySelector('#toast');t.innerHTML=esc(m)+(btn?` <button id="tb">${btn[0]}</button>`:'');t.classList.add('on');if(btn)t.querySelector('#tb').onclick=btn[1];else setTimeout(()=>t.classList.remove('on'),3500)};
 const fmt=b=>b>1e9?(b/1e9).toFixed(2)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
 const S=id=>CATALOG.find(s=>s.id===id),P=Store.progress,M=Store.meta;
+const universe=s=>s.universe||'ultimate';
+const universeOptions='<option value="">All universes</option><option value="ultimate">Ultimate Marvel</option><option value="amalgam">Amalgam Comics</option>';
 const done=s=>nums(s).filter(n=>P[Store.key(s.id,n)]?.done).length;
 const pct=s=>Math.round(done(s)/nums(s).length*100);
 const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
@@ -29,7 +31,10 @@ home(){
  const lib=CATALOG.filter(s=>Store.inLib(s.id)),rec=CATALOG.filter(s=>!Store.inLib(s.id)&&lib.some(l=>l.publisher===s.publisher||l.genres.some(g=>s.genres.includes(g))));
  $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
  <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
- <h2>Ultimate Universe library</h2>${lib.length?`<div class="grid">${lib.map(card).join('')}</div>`:empty('Your library is empty. Add a series from Discover.')}
+ <h2>Ultimate Universe library</h2>${lib.some(s=>universe(s)==='ultimate')?`<div class="grid">${lib.filter(s=>universe(s)==='ultimate').map(card).join('')}</div>`:empty('No Ultimate titles in your library.')}
+ <h2>Amalgam Comics · 1996</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1996).map(card).join('')}</div>
+ <h2>Amalgam Comics · 1997</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1997).map(card).join('')}</div>
+ <h2>Related DC / Marvel crossovers</h2><div class="grid">${lib.filter(s=>s.related).map(card).join('')}</div>
  <h2>Recently added</h2><div id="ra"></div>${rec.length?`<h2>Recommended</h2><div class="grid">${rec.map(card).join('')}</div>`:''}`;
  const first=()=>{const l=lastRead().find(x=>x.s===feat&&!x.v.done);if(l)return`#/read/${l.s.id}/${l.n}`;return`#/read/${feat.id}/${nums(feat)[0]}`};
  $app.querySelector('#fr').onclick=()=>location.hash=first();
@@ -40,23 +45,23 @@ home(){
  bind()},
 
 discover(){
- $app.innerHTML=`<h1>Ultimate Universe</h1><p class="mu">Earth-1610 · Original Marvel continuity</p><div class="tools"><input id="q" type="search" placeholder="Search comics" aria-label="Search"></div><div id="res"></div>`;
+ $app.innerHTML=`<h1>Discover</h1><p class="mu">Ultimate Marvel and Amalgam Comics</p><div class="tools"><input id="q" type="search" placeholder="Search comics" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select></div><div id="res"></div>`;
  const q=$app.querySelector('#q'),res=$app.querySelector('#res');
- const draw=()=>{const t=q.value.trim().toLowerCase();const found=CATALOG.filter(s=>[s.name,s.publisher,...s.genres].join(' ').toLowerCase().includes(t));res.innerHTML=found.length?`<div class="grid">${found.map(card).join('')}</div>`:empty('No matching series.');bind()};
- q.oninput=draw;draw()},
+ const draw=()=>{const t=q.value.trim().toLowerCase();const u=$app.querySelector('#un').value;const found=CATALOG.filter(s=>(!u||universe(s)===u)&&[s.name,s.publisher,...s.genres].join(' ').toLowerCase().includes(t));res.innerHTML=found.length?`<div class="grid">${found.map(card).join('')}</div>`:empty('No matching series.');bind()};
+ q.oninput=draw;$app.querySelector('#un').onchange=draw;draw()},
 
 library(){
  const L=JSON.parse(localStorage.getItem('issue-view')||'{"v":"grid","sort":"title"}');
  const opt=(a,all)=>`<option value="">${all}</option>`+[...new Set(a)].sort().map(x=>`<option>${esc(x)}</option>`).join('');
- $app.innerHTML=`<h1>Ultimate Library</h1><div class="tools"><input id="q" type="search" placeholder="Search library" aria-label="Search"><select id="pu" aria-label="Publisher">${opt(CATALOG.map(s=>s.publisher),'All publishers')}</select><select id="ge" aria-label="Genre">${opt(CATALOG.flatMap(s=>s.genres),'All genres')}</select><select id="yr" aria-label="Year">${opt(CATALOG.map(s=>s.start),'Any year')}</select><select id="st" aria-label="Status"><option value="">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="fav">Favourites</option></select><select id="so" aria-label="Sort"><option value="title">Title</option><option value="read">Recently read</option><option value="added">Recently added</option><option value="prog">Progress</option></select><button id="vw">${L.v==='grid'?'List':'Grid'}</button></div><div id="out"></div>`;
- const g=s=>$app.querySelector(s);g('#so').value=L.sort;
- const draw=()=>{const q=g('#q').value.toLowerCase(),pu=g('#pu').value,ge=g('#ge').value,yr=g('#yr').value,st=g('#st').value,lr=lastRead();
-  let r=CATALOG.filter(s=>Store.inLib(s.id)&&s.name.toLowerCase().includes(q)&&(!pu||s.publisher===pu)&&(!ge||s.genres.includes(ge))&&(!yr||String(s.start)===yr)&&(!st||(st==='fav'?M.fav[s.id]:status(s)===st)));
+ $app.innerHTML=`<h1>Comic Library</h1><div class="tools"><input id="q" type="search" placeholder="Search library" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select><select id="pu" aria-label="Publisher">${opt(CATALOG.map(s=>s.publisher),'All publishers')}</select><select id="ge" aria-label="Genre">${opt(CATALOG.flatMap(s=>s.genres),'All genres')}</select><select id="yr" aria-label="Year">${opt(CATALOG.map(s=>s.start),'Any year')}</select><select id="st" aria-label="Status"><option value="">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="fav">Favourites</option></select><select id="so" aria-label="Sort"><option value="title">Title</option><option value="read">Recently read</option><option value="added">Recently added</option><option value="prog">Progress</option></select><button id="vw">${L.v==='grid'?'List':'Grid'}</button></div><div id="out"></div>`;
+ const g=s=>$app.querySelector(s);g('#so').value=L.sort;g('#un').value=L.universe||'';
+ const draw=()=>{const q=g('#q').value.toLowerCase(),u=g('#un').value,pu=g('#pu').value,ge=g('#ge').value,yr=g('#yr').value,st=g('#st').value,lr=lastRead();
+  let r=CATALOG.filter(s=>(!u||universe(s)===u)&&Store.inLib(s.id)&&s.name.toLowerCase().includes(q)&&(!pu||s.publisher===pu)&&(!ge||s.genres.includes(ge))&&(!yr||String(s.start)===yr)&&(!st||(st==='fav'?M.fav[s.id]:status(s)===st)));
   const so=g('#so').value,lt=s=>lr.find(x=>x.s===s)?.v.t||0;
   r.sort(so==='read'?(a,b)=>lt(b)-lt(a):so==='prog'?(a,b)=>pct(b)-pct(a):so==='added'?(a,b)=>(M.lib[b.id]||0)-(M.lib[a.id]||0):(a,b)=>a.name.localeCompare(b.name));
   g('#out').innerHTML=!r.length?empty('No series match these filters.'):L.v==='grid'?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="lst">${r.map(s=>`<button class="irow card" data-s="${s.id}"><div class="g"><h3>${esc(s.name)}${M.fav[s.id]?' \u2605':''}</h3><div class="mu">${esc(s.publisher)} \u00B7 ${years(s)} \u00B7 ${STATUS[status(s)]}</div></div><span class="mu">${pct(s)}%</span></button>`).join('')}</div>`;bind()};
- $app.querySelectorAll('.tools input,.tools select').forEach(e=>e.oninput=()=>{localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value}));draw()});
- g('#vw').onclick=()=>{L.v=L.v==='grid'?'list':'grid';localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value}));views.library()};draw()},
+ $app.querySelectorAll('.tools input,.tools select').forEach(e=>e.oninput=()=>{localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value,universe:g('#un').value}));draw()});
+ g('#vw').onclick=()=>{L.v=L.v==='grid'?'list':'grid';localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value,universe:g('#un').value}));views.library()};draw()},
 
 async series(id){
  const s=S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/library">Back to library</a></p>');return}
