@@ -5,9 +5,10 @@ const LocalFolderLibrary=(()=>{
  let index=new Map(),warnings=[],folder='',rootHandle=null,busy=false,revision=0;
  function build(groups){
   const next=new Map(),errors=[],conflicts=new Set();
+  const names=[...new Set(groups.map(g=>g.series))];
   for(const g of groups){
-   const candidates=DriveLibrary.candidates(g.series);
-   if(candidates.length!==1){errors.push(g.series+'/'+g.issue+' (unknown or ambiguous series)');continue}
+   const candidates=DriveLibrary.candidates(g.series,names);
+   if(candidates.length!==1){errors.push(g.series+'/'+g.issue+' (unknown or ambiguous series; keep year or volume in the folder name)');continue}
    const s=candidates[0],valid=nums(s);
    const n=g.direct?(valid.length===1?valid[0]:null):DriveLibrary.number(g.issue)??(valid.length===1?valid[0]:null);
    if(!valid.includes(n)){errors.push(g.series+'/'+g.issue+' (unknown issue number)');continue}
