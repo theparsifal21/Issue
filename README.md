@@ -1,6 +1,28 @@
-# ISSUE. v3.6.0 — Ultimate Universe
+# ISSUE. v3.7.0 — Ultimate Marvel & Amalgam Comics
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
+
+## Amalgam Comics
+
+The original 76 Ultimate Marvel catalog groups and 710 issue entries remain unchanged. Added 24 Amalgam one-shots (12 from April 1996 and 12 from June 1997), plus 3 related four-issue crossover miniseries (DC vs. Marvel, DC Marvel All Access and Unlimited Access). Total: 103 catalog groups and 746 issue entries. Home groups the two Amalgam waves and related crossovers separately; Discover and Library have universe filters.
+
+Place Amalgam series directly alongside your Ultimate series in the same series/ root, for example:
+
+    series/
+      Ultimate Vision/
+      Legends of the Dark Claw/
+        Legends of the Dark Claw 001/
+          000.jpg
+      Spider-Boy/
+        Spider-Boy 001/
+          000.jpg
+      DC vs Marvel/
+        DC vs Marvel 001/
+          000.jpg
+
+Use Windows-safe folder names (omit colons); one-shots also support images directly inside their title folder. Do not put an additional Amalgam subfolder inside series/. A separate Google Drive series root can be connected if desired. Amalgam cards have text placeholders until cover images are supplied; no comic images are bundled.
+
+References: https://en.wikipedia.org/wiki/List_of_Amalgam_Comics_publications and https://www.comics.org/brand_group/507/?display=list and https://crushingkrisis.com/crushing-comics-guide-collecting-dc-comic-books/complete-guide-to-dc-elseworlds-infinite-earths-alternate-realities/
 
 ## Simplified folder names
 
