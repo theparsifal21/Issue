@@ -1,4 +1,4 @@
-const VERSION='3.4.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.5.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -99,7 +99,7 @@ settings(){
  ld.onclick=()=>{LocalFolderLibrary.disconnect();lstatus('Local folder disconnected. Original files are unchanged.')};lstatus();
  const dclient=q('#drive-client'),dfolder=q('#drive-folder'),ds=q('#drive-status'),derr=q('#drive-errors'),ddetails=q('#drive-skipped'),dc=q('#drive-connect'),dr=q('#drive-rescan'),dd=q('#drive-disconnect');
  const cfg=DriveLibrary.config();dclient.value=cfg.client||'';dfolder.value=cfg.roots.join('\n');
- const dstatus=(message)=>{const a=DriveLibrary.status();ds.textContent=message||(a.connected?a.count+' issues indexed across Google Drive folders.':'Not connected. Sign in to access your private folder.');derr.textContent=a.skipped.join('\n');ddetails.hidden=!a.skipped.length;dc.disabled=a.busy;dr.disabled=!a.connected||a.busy;dd.disabled=!a.connected&&!a.busy};
+ const dstatus=(message)=>{const a=DriveLibrary.status();ds.textContent=message||(a.connected?a.count+' issue folders indexed across Google Drive (pages checked when opened).':'Not connected. Sign in to access your private folder.');derr.textContent=a.skipped.join('\n');ddetails.hidden=!a.skipped.length;dc.disabled=a.busy;dr.disabled=!a.connected||a.busy;dd.disabled=!a.connected&&!a.busy};
  const dscan=async roots=>{dstatus('Scanning series folders…');await DriveLibrary.scan(roots,(i,n)=>{ds.textContent='Scanning series '+i+' / '+n;dc.disabled=true;dr.disabled=true;dd.disabled=false});dstatus();toast('Drive library indexed')};
  dc.onclick=async()=>{try{const next=DriveLibrary.save(dclient.value,dfolder.value);DriveLibrary.reset();dc.disabled=true;ds.textContent='Waiting for Google sign-in…';await DriveLibrary.authorize(next.client);await dscan(next.roots)}catch(e){dstatus(e.message);dc.disabled=false}};
  dr.onclick=async()=>{try{const next=DriveLibrary.config();await dscan(next.roots)}catch(e){dstatus(e.message)}};
@@ -152,7 +152,7 @@ async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
  const k=Store.key(id,n),list=nums(s),at=list.indexOf(n);
  $app.innerHTML='<div class="sk"></div>';
- let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message));return}
+ let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${id}">Back to issues</a></p>`);return}
  const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${id}/${m}`:toast('No more issues in this series')};
  if(!files?.length){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${id}">Back to issues</a></div>`;return}
