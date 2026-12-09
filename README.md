@@ -1,6 +1,10 @@
-# ISSUE. v3.5.0 — Ultimate Universe
+# ISSUE. v3.6.0 — Ultimate Universe
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
+
+## Simplified folder names
+
+The original titles and the shortened names with "Comics" removed are both supported, including Ultimate Miles Morales (2014–2015). Existing catalog IDs, covers and progress remain unchanged. Preserve years or volume labels when titles overlap: Ultimate Spider-Man (2009), Ultimate Spider-Man (2011), Ultimate X-Men (2011), Ultimate Iron Man (2012). The original bare title is matched to its original series if the competing volumes are explicitly present under distinct names; otherwise ambiguous folders are reported and skipped. For a partial library use explicit year labels on ambiguous original titles as well (2000 Spider-Man, 2001 X-Men, 2005 Iron Man). Do not merge issue folders from different volumes. Both local browser and Google Drive scans use the same matcher. The original 677-folder template and a simulated renamed template using the years above passed local indexing tests.
 
 ## Prepared folder structure
 
@@ -62,4 +66,4 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 - https://www.marvel.com/comics/series
 
 ## Deployment
-GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.5.0. Browser testing and live deployment verification remain outstanding.
+GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.6.0. Browser testing and live deployment verification remain outstanding.
