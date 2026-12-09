@@ -41,6 +41,12 @@ def index_library(root, overrides=None):
         "Ultimate Comics Spider-Man Miles Morales": ["ucsm-miles"],
         "Ultimate Comics All New Spider-Man": ["ucsm-miles"],
         "Ultimate Comics Ultimates": ["ucult"],
+        "Ultimate Spider-Man v1": ["usm"], "Ultimate Spider-Man v2": ["ucs"], "Ultimate Spider-Man v3": ["ucsm-miles"],
+        "Ultimate Avengers 1": ["uav"], "Ultimate Avengers 2": ["uav2"], "Ultimate Avengers 3": ["uav3"],
+        "Ultimate Avengers vs New Ultimates": ["uavnu"], "Ultimate Armor Wars": ["uarmor"],
+        "Ultimate Captain America": ["ucap"], "Ultimate Doom": ["udoom"], "Ultimate Enemy": ["uenemy"],
+        "Ultimate Hawkeye": ["uhawk"], "Ultimate Mystery": ["umyst"], "Ultimate Thor": ["uthor"],
+        "Ultimate X": ["ux"], "Ultimate New Ultimates": ["unewult"],
         "Ultimates": ["ult"], "Ultimates 2": ["ult2"], "Ultimates 3": ["ult3"],
     }.items():
         aliases[norm(name)].update(ids)
