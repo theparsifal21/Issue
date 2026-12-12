@@ -1,4 +1,4 @@
-const VERSION='3.7.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -17,7 +17,60 @@ const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
 const STATUS={none:'Not started',reading:'Reading',completed:'Completed',hold:'On hold',plan:'Plan to read'};
 const status=s=>M.status[s.id]||(pct(s)===100?'completed':started(s)?'reading':'none');
 const hue=id=>({inv:'#3a1b22',usm:'#1b2438',ucs:'#2a1d33'}[id]||'#2a1519');
-const cover=(s,label)=>`<div class="cv" style="--cc:${hue(s.id)}">${!label&&s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:''}<span>${esc(label||s.name)}</span></div>`;
+// Keep file handles and cover data on this device. Release offscreen images.
+const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(isIntersecting && target.isConnected)target.show();
+  else target.release();
+ }
+},{rootMargin:'360px'}):null;
+customElements.define('issue-cover',class extends HTMLElement{
+ connectedCallback(){
+  if(coverObserver)coverObserver.observe(this);
+  else this.show();
+ }
+ disconnectedCallback(){coverObserver?.unobserve(this);this.release()}
+ release(){
+  this.ticket=null;
+  if(this.url)URL.revokeObjectURL(this.url);
+  this.url=null;
+  this.replaceChildren();
+ }
+ async show(){
+  if(this.ticket)return;
+  const ticket=this.ticket={};
+  try{
+   const file=await LocalFolderLibrary.firstPage(this.dataset.key);
+   if(!file||this.ticket!==ticket||!this.isConnected)return;
+   const img=new Image();
+   img.alt='';img.decoding='async';
+   if(this.hasAttribute('hero'))img.className='bg';
+   img.src=this.url=URL.createObjectURL(file);
+   await img.decode();
+   if(this.ticket===ticket && this.isConnected)this.replaceChildren(img);
+  }catch{if(this.ticket===ticket)this.release()}
+ }
+});
+function coverKey(s,n){
+ if(!LocalFolderLibrary.firstPage)return '';
+ const issue=n??nums(s).find(num=>LocalFolderLibrary.has(Store.key(s.id,num)));
+ if(issue==null)return '';
+ const key=Store.key(s.id,issue);
+ return LocalFolderLibrary.has(key)?key:'';
+}
+const coverStyle=document.createElement('style');
+coverStyle.textContent=`
+ .cv issue-cover{position:absolute;inset:0}
+ .cv issue-cover:not(:empty)+span{display:none}
+ .cv issue-cover:not(:empty)+span.issue-number{display:block;position:absolute;bottom:4px;left:4px;padding:3px 6px;border-radius:4px;background:#090909dc;color:white;font:600 13px/1.2 system-ui}
+ .irow .cv issue-cover:not(:empty)+span.issue-number{display:none}
+`;
+document.head.append(coverStyle);
+const cover=(s,label,n)=>{
+ const k=coverKey(s,n);
+ const art=k?`<issue-cover data-key="${esc(k)}"></issue-cover>`:!label&&s.cover?`<img loading="lazy" src="${esc(s.cover)}" alt="" onerror="this.remove()">`:'';
+ return `<div class="cv" style="--cc:${hue(s.id)}">${art}<span class="${label?.startsWith('#')?'issue-number':''}">${esc(label||s.name)}</span></div>`;
+};
 const card=s=>`<button class="card" data-s="${s.id}" aria-label="${esc(s.name)}">${cover(s)}<h3>${esc(s.name)}</h3><div class="mu">${s.start} \u00B7 ${done(s)}/${nums(s).length} read</div><div class="bar"><i style="width:${pct(s)}%"></i></div></button>`;
 const bind=()=>$app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>location.hash='#/series/'+b.dataset.s);
 const lastRead=()=>Object.entries(P).filter(([,v])=>v.t).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i)),n=+k.slice(i+1);return s&&nums(s).includes(n)&&{s,n,k,v}}).filter(Boolean);
@@ -29,8 +82,8 @@ const views={
 home(){
  const lr=lastRead(),inProg=lr.filter(x=>!x.v.done).filter((x,i,a)=>a.findIndex(y=>y.s===x.s)===i).slice(0,8),feat=inProg[0]?.s||CATALOG[0];
  const lib=CATALOG.filter(s=>Store.inLib(s.id)),rec=CATALOG.filter(s=>!Store.inLib(s.id)&&lib.some(l=>l.publisher===s.publisher||l.genres.some(g=>s.genres.includes(g))));
- $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
- <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
+ $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${coverKey(feat)?`<issue-cover hero data-key="${esc(coverKey(feat))}"></issue-cover>`:feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
+ <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name,x.n)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
  <h2>Ultimate Universe library</h2>${lib.some(s=>universe(s)==='ultimate')?`<div class="grid">${lib.filter(s=>universe(s)==='ultimate').map(card).join('')}</div>`:empty('No Ultimate titles in your library.')}
  <h2>Amalgam Comics · 1996</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1996).map(card).join('')}</div>
  <h2>Amalgam Comics · 1997</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1997).map(card).join('')}</div>
@@ -74,12 +127,12 @@ async series(id){
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
  const draw=()=>{const f=q('#f').value;q('#il').innerHTML=nums(s).filter(n=>issueLabel(n).includes(f)).map(n=>{const k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||DriveLibrary.has(k);
   const st=pr?.done?'Read':pr?'In progress':'Unread';
-  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n))}<div class="mu">${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
-  `<div class="irow">${cover(s,'#'+issueLabel(n))}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
+  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
+  `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
   q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=Store.key(id,b.dataset.t);Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
  q('#f').oninput=draw;draw()},
 
-history(){const h=lastRead();$app.innerHTML=`<h1>History</h1><br>${h.length?`<div class="lst">${h.map(x=>`<a class="irow" href="#/read/${x.s.id}/${x.n}" style="color:inherit;text-decoration:none"><div class="g"><b>${esc(x.s.name)} #${issueLabel(x.n)}</b><div class="mu">Page ${(x.v.page||0)+1} \u00B7 ${new Date(x.v.t).toLocaleString()}${x.v.done?' \u00B7 Read':''}</div></div></a>`).join('')}</div>`:empty('Reading activity will show here.')}`},
+history(){const h=lastRead();$app.innerHTML=`<h1>History</h1><br>${h.length?`<div class="lst">${h.map(x=>`<a class="irow" href="#/read/${x.s.id}/${x.n}" style="color:inherit;text-decoration:none">${cover(x.s,x.s.name,x.n)}<div class="g"><b>${esc(x.s.name)} #${issueLabel(x.n)}</b><div class="mu">Page ${(x.v.page||0)+1} \u00B7 ${new Date(x.v.t).toLocaleString()}${x.v.done?' \u00B7 Read':''}</div></div></a>`).join('')}</div>`:empty('Reading activity will show here.')}`},
 
 async downloads(){
  const [sizes,est]=await Promise.all([Store.sizes(),navigator.storage?.estimate?.().catch(()=>null)]);const ks=Object.keys(sizes).filter(k=>S(k.slice(0,k.lastIndexOf(':')))),tot=ks.reduce((a,k)=>a+sizes[k],0);
@@ -89,7 +142,7 @@ async downloads(){
 
 settings(){
  const p=Store.prefs();$app.innerHTML=`<h1>Settings</h1><h2>Reading</h2><div class="row"><label>Mode <select id="m"><option value="single">Single</option><option value="double">Double</option><option value="scroll">Scroll</option></select></label><label>Zoom/fit <select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original</option></select></label><label>Direction <select id="d"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label></div>
- <h2>Local library</h2><p class="mu">Select the existing series folder on this PC. Pages are read directly from disk, never uploaded or copied into browser storage. Select again after reloading the app.</p><div class="row"><button id="local-pick" class="pri">Select series folder</button><button id="local-fallback">Compatible folder picker</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div><p class="mu" id="local-status" role="status"></p><details id="local-warnings" hidden><summary>Folder scan warnings</summary><pre id="local-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><h2>Google Drive library</h2><p class="mu">Connect one or more private series folders. Share folders from other accounts with your main Google account, then sign in once. Read-only access; tokens stay in memory.</p><div class="row"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs" style="min-width:220px;max-width:100%;width:100%;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px"></textarea><button id="drive-connect">Connect & scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div><p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" hidden><summary>Folder scan warnings</summary><pre style="white-space:pre-wrap" id="drive-errors"></pre></details><h2>Backup</h2><p class="mu">Exports progress, statuses, favourites and preferences. Imported comic files are not included.</p><div class="row"><button id="ex">Export JSON</button><label class="ghost" style="border:1px solid var(--ln);padding:9px 14px;cursor:pointer;border-radius:3px">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>
+ <h2>Local library</h2><p class="mu">Select the existing series folder on this PC. Covers use the first local page automatically. Pages are read directly from disk, never uploaded or copied into browser storage. Select again after reloading the app.</p><div class="row"><button id="local-pick" class="pri">Select series folder</button><button id="local-fallback">Compatible folder picker</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div><p class="mu" id="local-status" role="status"></p><details id="local-warnings" hidden><summary>Folder scan warnings</summary><pre id="local-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><h2>Google Drive library</h2><p class="mu">Connect one or more private series folders. Share folders from other accounts with your main Google account, then sign in once. Read-only access; tokens stay in memory.</p><div class="row"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs" style="min-width:220px;max-width:100%;width:100%;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px"></textarea><button id="drive-connect">Connect & scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div><p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" hidden><summary>Folder scan warnings</summary><pre style="white-space:pre-wrap" id="drive-errors"></pre></details><h2>Backup</h2><p class="mu">Exports progress, statuses, favourites and preferences. Imported comic files are not included.</p><div class="row"><button id="ex">Export JSON</button><label class="ghost" style="border:1px solid var(--ln);padding:9px 14px;cursor:pointer;border-radius:3px">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>
  <h2>Install and updates</h2><div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div><p class="mu" id="ih">If install is unavailable: iOS Safari \u2192 Share \u2192 Add to Home Screen. Android/desktop Chrome \u2192 browser menu \u2192 Install.</p>
  <h2>Storage</h2><div class="row"><button id="cc">Clear app cache</button><button id="da" style="border-color:var(--ac)">Delete all imported files</button></div><p class="mu">Clearing the cache only removes saved app files and re-downloads them. Deleting imported files removes comic files but keeps progress.</p><p class="mu">ISSUE. v${VERSION}</p>`;
  const q=x=>$app.querySelector(x);q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
