@@ -80,5 +80,9 @@ const LocalFolderLibrary=(()=>{
  function status(){return {folder,count:index.size,warnings:[...warnings],busy,canRescan:!!rootHandle}}
  function has(k){return index.has(k)}
  async function files(k){return Promise.all((index.get(k)||[]).map(p=>typeof p.getFile==='function'?p.getFile():p))}
- return {pick,selectFiles,selectHandle,rescan,disconnect,status,has,files};
+ async function firstPage(k){
+  const page=index.get(k)?.[0];
+  return page?.getFile ? page.getFile() : page;
+ }
+ return {firstPage,pick,selectFiles,selectHandle,rescan,disconnect,status,has,files};
 })();
