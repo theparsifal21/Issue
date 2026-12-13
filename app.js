@@ -1,4 +1,4 @@
-const VERSION='3.7.3',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.4',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -212,6 +212,14 @@ async function hostedFiles(k){
 }
 // ---------- reader route ----------
 let cleanup=null;
+function issueDestination(entry){
+ if(!entry)return '';
+ const [id,n]=entry;
+ if(id==='usmann')return 'Annual #'+n;
+ if(id==='usm-super')return 'Super-Special';
+ if(id==='usmhalf')return '#1/2';
+ return '#'+issueLabel(n);
+}
 async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
  const k=Store.key(id,n),parentId=readingParent(id),list=readingOrder(S(parentId)),at=list.findIndex(([sid,num])=>sid===id&&num===n);
@@ -222,11 +230,13 @@ async function readRoute(id,n){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${id}">Back to issues</a></div>`;return}
  let r;try{r=await extractPages(files)}catch(e){$app.innerHTML=empty('Could not open this issue: '+esc(e.message),`<p><a href="#/series/${id}">Back</a></p>`);return}
  if(!r.pages.length){$app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p>${r.pdfs.length?'PDF files open in your device viewer. Page-by-page reading is available for CBZ, ZIP and images.':'No readable pages found in this file.'}</p>${r.pdfs.map((f,i)=>`<p><a href="${(window._pu=URL.createObjectURL(f))}" target="_blank" rel="noopener">Open ${esc(f.name)}</a></p>`).join('')}<a href="#/series/${id}">Back to issues</a>`;return}
- cleanup=openReader($app,{title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
+ cleanup=openReader($app,{previous:issueDestination(list[at-1]),next:issueDestination(list[at+1]),title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
   onProgress:(pg,end)=>Store.setProg(k,end?{page:pg,done:true}:{page:pg}),onExit:()=>location.hash='#/series/'+parentId,onPrevIssue:()=>go(-1),onNextIssue:()=>go(1)})}
 
 // ---------- router ----------
 async function route(){
+ // The app shell survives issue changes. Release fullscreen only on leaving the reader.
+ if(document.fullscreenElement===$app&&!location.hash.startsWith('#/read/'))document.exitFullscreen().catch(()=>{});
  if(cleanup){cleanup();cleanup=null}if(window._pu){URL.revokeObjectURL(window._pu);window._pu=null}
  const [r='home',a,b]=location.hash.replace(/^#\//,'').split('/');drawNav(r==='series'||r==='read'?'library':r);
  document.querySelector('#side').style.display=r==='read'?'none':'';document.querySelector('#tabs').style.display=r==='read'?'none':'';
