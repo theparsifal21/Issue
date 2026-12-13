@@ -1,4 +1,4 @@
-const VERSION='3.7.2',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.3',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -13,6 +13,11 @@ const universe=s=>s.universe||'ultimate';
 const universeOptions='<option value="">All universes</option><option value="ultimate">Ultimate Marvel</option><option value="amalgam">Amalgam Comics</option>';
 const done=s=>nums(s).filter(n=>P[Store.key(s.id,n)]?.done).length;
 const pct=s=>Math.round(done(s)/nums(s).length*100);
+const usmExtras=new Map([[28,['usm-super',1]],[45,['usmhalf',0.5]],[85,['usmann',1]],[105,['usmann',2]],[128,['usmann',3]]]);
+function readingParent(id){return ['usm-super','usmhalf','usmann'].includes(id)?'usm':id}
+function readingOrder(s){
+ return nums(s).flatMap(n=>s.id==='usm'&&usmExtras.has(n)?[[s.id,n],usmExtras.get(n)]:[[s.id,n]]);
+}
 const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
 const STATUS={none:'Not started',reading:'Reading',completed:'Completed',hold:'On hold',plan:'Plan to read'};
 const status=s=>M.status[s.id]||(pct(s)===100?'completed':started(s)?'reading':'none');
@@ -118,18 +123,19 @@ library(){
 
 async series(id){
  const s=S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/library">Back to library</a></p>');return}
+ const order=readingOrder(s),progress=order.map(([sid,n])=>P[Store.key(sid,n)]);
  const keys=new Set(await Store.getKeys());const lv=localStorage.getItem('issue-iv')||'list';
- $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1><dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${nums(s).length} \u00B7 ${done(s)} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${started(s)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><button id="lb">${Store.inLib(s.id)?'Remove from library':'Add to library'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
- <h2>Issues</h2><div class="row"><input id="f" placeholder="Find issue number" aria-label="Find issue"><button id="iv">${lv==='grid'?'List':'Grid'} view</button></div><br><div id="il" class="${lv==='grid'?'grid':'lst'}"></div>`;
+ $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1><dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${order.length} \u00B7 ${progress.filter(v=>v?.done).length} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${progress.some(Boolean)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><button id="lb">${Store.inLib(s.id)?'Remove from library':'Add to library'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
+ <h2>${id==='usm'?'Reading order':'Issues'}</h2><div class="row"><input id="f" placeholder="Find issue number" aria-label="Find issue"><button id="iv">${lv==='grid'?'List':'Grid'} view</button></div><br><div id="il" class="${lv==='grid'?'grid':'lst'}"></div>`;
  const q=x=>$app.querySelector(x);q('#ss').value=status(s);q('#ss').onchange=e=>{M.status[s.id]=e.target.value;Store.saveM()};
  q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};q('#lb').onclick=()=>{toggleLib(id);views.series(id)};
- q('#go').onclick=()=>{const l=lastRead().find(x=>x.s===s);location.hash=`#/read/${id}/${l?l.n:nums(s)[0]}`};
+ q('#go').onclick=()=>{const l=lastRead().find(x=>order.some(([sid,n])=>sid===x.s.id&&n===x.n));location.hash=`#/read/${l?l.s.id:id}/${l?l.n:nums(s)[0]}`};
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
- const draw=()=>{const f=q('#f').value;q('#il').innerHTML=nums(s).filter(n=>issueLabel(n).includes(f)).map(n=>{const k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||DriveLibrary.has(k);
+ const draw=()=>{const f=q('#f').value;q('#il').innerHTML=order.filter(([sid,n])=>issueLabel(n).includes(f)||S(sid).name.toLowerCase().includes(f.toLowerCase())||(sid==='usmhalf'&&'1/2'.includes(f))).map(([id,n])=>{const s=S(id),extra=id==='usmann'?'Annual #'+n:id==='usm-super'?'Super-Special':id==='usmhalf'?'#1/2':'',k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||DriveLibrary.has(k);
   const st=pr?.done?'Read':pr?'In progress':'Unread';
-  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
-  `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${esc(s.name)} #${issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${n}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
-  q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=Store.key(id,b.dataset.t);Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
+  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${extra?extra+' · ':''}${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
+  `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${extra?'Ultimate Spider-Man '+extra:esc(s.name)+' #'+issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${esc(k)}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
+  q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
  q('#f').oninput=draw;draw()},
 
 history(){const h=lastRead();$app.innerHTML=`<h1>History</h1><br>${h.length?`<div class="lst">${h.map(x=>`<a class="irow" href="#/read/${x.s.id}/${x.n}" style="color:inherit;text-decoration:none">${cover(x.s,x.s.name,x.n)}<div class="g"><b>${esc(x.s.name)} #${issueLabel(x.n)}</b><div class="mu">Page ${(x.v.page||0)+1} \u00B7 ${new Date(x.v.t).toLocaleString()}${x.v.done?' \u00B7 Read':''}</div></div></a>`).join('')}</div>`:empty('Reading activity will show here.')}`},
@@ -208,16 +214,16 @@ async function hostedFiles(k){
 let cleanup=null;
 async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
- const k=Store.key(id,n),list=nums(s),at=list.indexOf(n);
+ const k=Store.key(id,n),parentId=readingParent(id),list=readingOrder(S(parentId)),at=list.findIndex(([sid,num])=>sid===id&&num===n);
  $app.innerHTML='<div class="sk"></div>';
  let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${id}">Back to issues</a></p>`);return}
- const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${id}/${m}`:toast('No more issues in this series')};
+ const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${m[0]}/${m[1]}`:toast('No more issues in this series')};
  if(!files?.length){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${id}">Back to issues</a></div>`;return}
  let r;try{r=await extractPages(files)}catch(e){$app.innerHTML=empty('Could not open this issue: '+esc(e.message),`<p><a href="#/series/${id}">Back</a></p>`);return}
  if(!r.pages.length){$app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p>${r.pdfs.length?'PDF files open in your device viewer. Page-by-page reading is available for CBZ, ZIP and images.':'No readable pages found in this file.'}</p>${r.pdfs.map((f,i)=>`<p><a href="${(window._pu=URL.createObjectURL(f))}" target="_blank" rel="noopener">Open ${esc(f.name)}</a></p>`).join('')}<a href="#/series/${id}">Back to issues</a>`;return}
  cleanup=openReader($app,{title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
-  onProgress:(pg,end)=>Store.setProg(k,end?{page:pg,done:true}:{page:pg}),onExit:()=>location.hash='#/series/'+id,onPrevIssue:()=>go(-1),onNextIssue:()=>go(1)})}
+  onProgress:(pg,end)=>Store.setProg(k,end?{page:pg,done:true}:{page:pg}),onExit:()=>location.hash='#/series/'+parentId,onPrevIssue:()=>go(-1),onNextIssue:()=>go(1)})}
 
 // ---------- router ----------
 async function route(){
