@@ -1,4 +1,4 @@
-const VERSION='3.7.4',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.5',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -15,6 +15,9 @@ const done=s=>nums(s).filter(n=>P[Store.key(s.id,n)]?.done).length;
 const pct=s=>Math.round(done(s)/nums(s).length*100);
 const usmExtras=new Map([[28,['usm-super',1]],[45,['usmhalf',0.5]],[85,['usmann',1]],[105,['usmann',2]],[128,['usmann',3]]]);
 function readingParent(id){return ['usm-super','usmhalf','usmann'].includes(id)?'usm':id}
+const battleOrder=[...nums(S('sw2015')).slice(0,4).map(n=>['sw2015',n]),...nums(S('swbw')).map(n=>['swbw',n]),...nums(S('uend')).slice(0,4).map(n=>['uend',n]),...nums(S('sw2015')).slice(4).map(n=>['sw2015',n]),['uend',5]];
+const battleLink='<p><a href="#/series/battleworld">Battleworld · 2015 reading order →</a></p>';
+function battleLabel([id,n]){return ({sw2015:'Secret Wars',swbw:'Battleworld',uend:'Ultimate End'})[id]+' #'+n}
 function readingOrder(s){
  return nums(s).flatMap(n=>s.id==='usm'&&usmExtras.has(n)?[[s.id,n],usmExtras.get(n)]:[[s.id,n]]);
 }
@@ -89,7 +92,7 @@ home(){
  const lib=CATALOG.filter(s=>Store.inLib(s.id)),rec=CATALOG.filter(s=>!Store.inLib(s.id)&&lib.some(l=>l.publisher===s.publisher||l.genres.some(g=>s.genres.includes(g))));
  $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${coverKey(feat)?`<issue-cover hero data-key="${esc(coverKey(feat))}"></issue-cover>`:feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
  <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name,x.n)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
- <h2>Ultimate Universe library</h2>${lib.some(s=>universe(s)==='ultimate')?`<div class="grid">${lib.filter(s=>universe(s)==='ultimate').map(card).join('')}</div>`:empty('No Ultimate titles in your library.')}
+ <h2>Ultimate Universe library</h2>${battleLink}${lib.some(s=>universe(s)==='ultimate')?`<div class="grid">${lib.filter(s=>universe(s)==='ultimate').map(card).join('')}</div>`:empty('No Ultimate titles in your library.')}
  <h2>Amalgam Comics · 1996</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1996).map(card).join('')}</div>
  <h2>Amalgam Comics · 1997</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1997).map(card).join('')}</div>
  <h2>Related DC / Marvel crossovers</h2><div class="grid">${lib.filter(s=>s.related).map(card).join('')}</div>
@@ -103,7 +106,7 @@ home(){
  bind()},
 
 discover(){
- $app.innerHTML=`<h1>Discover</h1><p class="mu">Ultimate Marvel and Amalgam Comics</p><div class="tools"><input id="q" type="search" placeholder="Search comics" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select></div><div id="res"></div>`;
+ $app.innerHTML=`<h1>Discover</h1>${battleLink}<p class="mu">Ultimate Marvel and Amalgam Comics</p><div class="tools"><input id="q" type="search" placeholder="Search comics" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select></div><div id="res"></div>`;
  const q=$app.querySelector('#q'),res=$app.querySelector('#res');
  const draw=()=>{const t=q.value.trim().toLowerCase();const u=$app.querySelector('#un').value;const found=CATALOG.filter(s=>(!u||universe(s)===u)&&[s.name,s.publisher,...s.genres].join(' ').toLowerCase().includes(t));res.innerHTML=found.length?`<div class="grid">${found.map(card).join('')}</div>`:empty('No matching series.');bind()};
  q.oninput=draw;$app.querySelector('#un').onchange=draw;draw()},
@@ -111,7 +114,7 @@ discover(){
 library(){
  const L=JSON.parse(localStorage.getItem('issue-view')||'{"v":"grid","sort":"title"}');
  const opt=(a,all)=>`<option value="">${all}</option>`+[...new Set(a)].sort().map(x=>`<option>${esc(x)}</option>`).join('');
- $app.innerHTML=`<h1>Comic Library</h1><div class="tools"><input id="q" type="search" placeholder="Search library" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select><select id="pu" aria-label="Publisher">${opt(CATALOG.map(s=>s.publisher),'All publishers')}</select><select id="ge" aria-label="Genre">${opt(CATALOG.flatMap(s=>s.genres),'All genres')}</select><select id="yr" aria-label="Year">${opt(CATALOG.map(s=>s.start),'Any year')}</select><select id="st" aria-label="Status"><option value="">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="fav">Favourites</option></select><select id="so" aria-label="Sort"><option value="title">Title</option><option value="read">Recently read</option><option value="added">Recently added</option><option value="prog">Progress</option></select><button id="vw">${L.v==='grid'?'List':'Grid'}</button></div><div id="out"></div>`;
+ $app.innerHTML=`<h1>Comic Library</h1>${battleLink}<div class="tools"><input id="q" type="search" placeholder="Search library" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select><select id="pu" aria-label="Publisher">${opt(CATALOG.map(s=>s.publisher),'All publishers')}</select><select id="ge" aria-label="Genre">${opt(CATALOG.flatMap(s=>s.genres),'All genres')}</select><select id="yr" aria-label="Year">${opt(CATALOG.map(s=>s.start),'Any year')}</select><select id="st" aria-label="Status"><option value="">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="fav">Favourites</option></select><select id="so" aria-label="Sort"><option value="title">Title</option><option value="read">Recently read</option><option value="added">Recently added</option><option value="prog">Progress</option></select><button id="vw">${L.v==='grid'?'List':'Grid'}</button></div><div id="out"></div>`;
  const g=s=>$app.querySelector(s);g('#so').value=L.sort;g('#un').value=L.universe||'';
  const draw=()=>{const q=g('#q').value.toLowerCase(),u=g('#un').value,pu=g('#pu').value,ge=g('#ge').value,yr=g('#yr').value,st=g('#st').value,lr=lastRead();
   let r=CATALOG.filter(s=>(!u||universe(s)===u)&&Store.inLib(s.id)&&s.name.toLowerCase().includes(q)&&(!pu||s.publisher===pu)&&(!ge||s.genres.includes(ge))&&(!yr||String(s.start)===yr)&&(!st||(st==='fav'?M.fav[s.id]:status(s)===st)));
@@ -122,19 +125,20 @@ library(){
  g('#vw').onclick=()=>{L.v=L.v==='grid'?'list':'grid';localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value,universe:g('#un').value}));views.library()};draw()},
 
 async series(id){
- const s=S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/library">Back to library</a></p>');return}
- const order=readingOrder(s),progress=order.map(([sid,n])=>P[Store.key(sid,n)]);
+ const arc=id==='battleworld',suffix=arc?'/battleworld':'';
+ const s=arc?{...S('sw2015'),name:'Battleworld',desc:'Secret Wars, Battleworld and Ultimate End in one reading order.',writers:['Various'],artists:['Various']}:S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/library">Back to library</a></p>');return}
+ const order=arc?battleOrder:readingOrder(s),progress=order.map(([sid,n])=>P[Store.key(sid,n)]);
  const keys=new Set(await Store.getKeys());const lv=localStorage.getItem('issue-iv')||'list';
- $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1><dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${order.length} \u00B7 ${progress.filter(v=>v?.done).length} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${progress.some(Boolean)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><button id="lb">${Store.inLib(s.id)?'Remove from library':'Add to library'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
- <h2>${id==='usm'?'Reading order':'Issues'}</h2><div class="row"><input id="f" placeholder="Find issue number" aria-label="Find issue"><button id="iv">${lv==='grid'?'List':'Grid'} view</button></div><br><div id="il" class="${lv==='grid'?'grid':'lst'}"></div>`;
- const q=x=>$app.querySelector(x);q('#ss').value=status(s);q('#ss').onchange=e=>{M.status[s.id]=e.target.value;Store.saveM()};
+ $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1>${!arc&&battleOrder.some(([sid])=>sid===id)?battleLink:""}<dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${order.length} \u00B7 ${progress.filter(v=>v?.done).length} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${progress.some(Boolean)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><button id="lb">${Store.inLib(s.id)?'Remove from library':'Add to library'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
+ <h2>${arc||id==='usm'?'Reading order':'Issues'}</h2><div class="row"><input id="f" placeholder="Find issue number" aria-label="Find issue"><button id="iv">${lv==='grid'?'List':'Grid'} view</button></div><br><div id="il" class="${lv==='grid'?'grid':'lst'}"></div>`;
+ const q=x=>$app.querySelector(x);if(arc){q('#ss').parentElement.previousElementSibling.remove();q('#ss').parentElement.hidden=true;q('#lb').hidden=q('#fv').hidden=true}q('#ss').value=status(s);q('#ss').onchange=e=>{M.status[s.id]=e.target.value;Store.saveM()};
  q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};q('#lb').onclick=()=>{toggleLib(id);views.series(id)};
- q('#go').onclick=()=>{const l=lastRead().find(x=>order.some(([sid,n])=>sid===x.s.id&&n===x.n));location.hash=`#/read/${l?l.s.id:id}/${l?l.n:nums(s)[0]}`};
+ q('#go').onclick=()=>{const l=lastRead().find(x=>order.some(([sid,n])=>sid===x.s.id&&n===x.n));location.hash=`#/read/${l?l.s.id:order[0][0]}/${l?l.n:order[0][1]}${suffix}`};
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
  const draw=()=>{const f=q('#f').value;q('#il').innerHTML=order.filter(([sid,n])=>issueLabel(n).includes(f)||S(sid).name.toLowerCase().includes(f.toLowerCase())||(sid==='usmhalf'&&'1/2'.includes(f))).map(([id,n])=>{const s=S(id),extra=id==='usmann'?'Annual #'+n:id==='usm-super'?'Super-Special':id==='usmhalf'?'#1/2':'',k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||DriveLibrary.has(k);
   const st=pr?.done?'Read':pr?'In progress':'Unread';
-  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${extra?extra+' · ':''}${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
-  `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${extra?'Ultimate Spider-Man '+extra:esc(s.name)+' #'+issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${esc(k)}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
+  return lv==='grid'?`<a class="card" href="#/read/${id}/${n}${suffix}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${arc?battleLabel([id,n])+' · ':extra?extra+' · ':''}${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
+  `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${extra?'Ultimate Spider-Man '+extra:esc(s.name)+' #'+issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}${suffix}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${esc(k)}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
   q('#il').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;Store.setProg(k,{done:!P[k]?.done});views.series(id)})};
  q('#f').oninput=draw;draw()},
 
@@ -222,15 +226,15 @@ function issueDestination(entry){
 }
 async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
- const k=Store.key(id,n),parentId=readingParent(id),list=readingOrder(S(parentId)),at=list.findIndex(([sid,num])=>sid===id&&num===n);
+ const k=Store.key(id,n),arc=location.hash.endsWith('/battleworld')&&battleOrder.some(([sid,num])=>sid===id&&num===n),parentId=arc?'battleworld':readingParent(id),list=arc?battleOrder:readingOrder(S(parentId)),destination=arc?entry=>entry?battleLabel(entry):'':issueDestination,at=list.findIndex(([sid,num])=>sid===id&&num===n);
  $app.innerHTML='<div class="sk"></div>';
- let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${id}">Back to issues</a></p>`);return}
- const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${m[0]}/${m[1]}`:toast('No more issues in this series')};
+ let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${parentId}">Back to issues</a></p>`);return}
+ const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${m[0]}/${m[1]}${arc?'/battleworld':''}`:toast('No more issues in this series')};
  if(!files?.length){
-  $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${id}">Back to issues</a></div>`;return}
- let r;try{r=await extractPages(files)}catch(e){$app.innerHTML=empty('Could not open this issue: '+esc(e.message),`<p><a href="#/series/${id}">Back</a></p>`);return}
- if(!r.pages.length){$app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p>${r.pdfs.length?'PDF files open in your device viewer. Page-by-page reading is available for CBZ, ZIP and images.':'No readable pages found in this file.'}</p>${r.pdfs.map((f,i)=>`<p><a href="${(window._pu=URL.createObjectURL(f))}" target="_blank" rel="noopener">Open ${esc(f.name)}</a></p>`).join('')}<a href="#/series/${id}">Back to issues</a>`;return}
- cleanup=openReader($app,{previous:issueDestination(list[at-1]),next:issueDestination(list[at+1]),title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
+  $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${parentId}">Back to issues</a></div>`;return}
+ let r;try{r=await extractPages(files)}catch(e){$app.innerHTML=empty('Could not open this issue: '+esc(e.message),`<p><a href="#/series/${parentId}">Back</a></p>`);return}
+ if(!r.pages.length){$app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p>${r.pdfs.length?'PDF files open in your device viewer. Page-by-page reading is available for CBZ, ZIP and images.':'No readable pages found in this file.'}</p>${r.pdfs.map((f,i)=>`<p><a href="${(window._pu=URL.createObjectURL(f))}" target="_blank" rel="noopener">Open ${esc(f.name)}</a></p>`).join('')}<a href="#/series/${parentId}">Back to issues</a>`;return}
+ cleanup=openReader($app,{previous:destination(list[at-1]),next:destination(list[at+1]),title:`${s.name} #${issueLabel(n)}`,pages:r.pages,start:P[k]?.page||0,
   onProgress:(pg,end)=>Store.setProg(k,end?{page:pg,done:true}:{page:pg}),onExit:()=>location.hash='#/series/'+parentId,onPrevIssue:()=>go(-1),onNextIssue:()=>go(1)})}
 
 // ---------- router ----------
