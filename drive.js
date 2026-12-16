@@ -45,7 +45,7 @@ const DriveLibrary=(()=>{
   return all;
  }
  // Accept original and simplified names without changing series IDs.
- const extraAliases={
+ const extraAliases={swbw:['Battleworld','Secret Wars Battleworld'],
   usm:['Ultimate Spider-Man v1'],ucs:['Ultimate Spider-Man v2','Ultimate Spider-Man 2'],
   'ucsm-miles':['Ultimate Spider-Man v3','Ultimate Spider-Man 3','Ultimate Comics Spider-Man','Ultimate Comics All New Spider-Man'],
   uav:['Ultimate Avengers 1','Ultimate Comics Avengers 1'],
