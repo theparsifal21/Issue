@@ -1,4 +1,4 @@
-# ISSUE. v3.7.6 — Ultimate Marvel & Amalgam Comics
+# ISSUE. v3.7.7 — Ultimate Marvel & Amalgam Comics
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
 
@@ -43,7 +43,7 @@ Upload only files you are authorized to store to one or more private Drive folde
 1. In https://console.cloud.google.com/ create a project, enable the Google Drive API, and set up Google Auth Platform (Branding, Audience, Data Access).
 2. For personal testing choose External, add your own Google account as a test user, and configure the scope https://www.googleapis.com/auth/drive.readonly. This is a restricted read-only scope that allows reading all files your account can access; ISSUE only scans the folder you choose. Do not distribute this unverified client to other users. Google may require verification for broader use.
 3. Create an OAuth client of type Web application. Set Authorized JavaScript origins to https://theparsifal21.github.io (no /Issue/ path). Do not use or disclose a client secret.
-4. Open ISSUE Settings > Google Drive library. Enter the OAuth client ID and one private series folder URL per line (up to 20). Sign in with the main account that can view every folder. Connect & scan, sign in, and authorize. Use Rescan after uploading additional folders.
+4. Open ISSUE Settings > Libraries > Private Google Drive. Enter the OAuth client ID and one private series folder URL per line (up to 20). Sign in with the main account that can view every folder. Connect & scan, sign in, and authorize. Use Rescan after uploading additional folders.
 5. The app scans folders and issue numbers, and downloads only the selected issue's page images into the reader. Access tokens and indexed Drive file IDs stay in memory, and private pages are not saved to GitHub or service-worker cache. OAuth client ID and selected root folder IDs stay in browser storage. Reconnect after session expiry or reload. Disconnect revokes the active token.
 6. Ambiguous series folders are skipped, rather than incorrectly matched. Include publication year in ambiguous titles, e.g. Ultimate Comics Spider-Man (2009) and Ultimate Comics Spider-Man (2011). The Settings report lists inaccessible folders, skipped series and duplicate issue conflicts. Identical folder IDs are deduplicated; conflicting copies of an issue are skipped until resolved. An inaccessible root does not prevent other roots from being indexed. No automatic uploads or downloads of entire collections.
 
@@ -88,7 +88,7 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 - https://www.marvel.com/comics/series
 
 ## Deployment
-GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.6.0. Browser testing and live deployment verification remain outstanding.
+GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.7.7. Browser testing and live deployment verification remain outstanding.
 
 
 ## Public Google Drive image library
