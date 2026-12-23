@@ -304,10 +304,13 @@ let reloading;const hadSW=!!navigator.serviceWorker?.controller;navigator.servic
 async function startIssue(){
  $app.innerHTML='<p class="mu" role="status">Opening your library…</p>';
  await loadLocalLibrary();
- try{await PublicDriveLibrary.initialize()}catch(e){console.warn('Public Google Drive unavailable',e)}
  try{await LocalFolderLibrary.restore?.()}catch{ /* Offer a user-initiated retry below. */ }
  addEventListener('hashchange',route);
  await route();
+ // Render the app immediately; discover the public Drive library in the background.
+ PublicDriveLibrary.initialize().then(()=>{
+  if(!location.hash.startsWith('#/read/'))route();
+ }).catch(e=>console.warn('Public Google Drive unavailable',e));
  if(LocalFolderLibrary.status().pending)toast('Allow access to your saved comics folder.', ['Reconnect',async()=>{
   try{
    const opening=LocalFolderLibrary.reconnect();
