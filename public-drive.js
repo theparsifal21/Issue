@@ -72,7 +72,16 @@ const PublicDriveLibrary=(()=>{
      const meta=await (await request('files/'+encodeURIComponent(selected[j]),{fields:'id,name,mimeType,resourceKey'},selected[j])).json();
      remember(meta);
      if(meta.mimeType!==folderMime)throw Error('Selected public Drive item is not a folder.');
-     for(const f of (await children(selected[j])).filter(f=>f.mimeType===folderMime)){
+     const rootFolders=(await children(selected[j])).filter(f=>f.mimeType===folderMime);
+     const rootNames=rootFolders.map(f=>f.name);
+     const hasSeriesMatch=rootFolders.some(f=>DriveLibrary.candidates(f.name,rootNames).length===1);
+     const wrapper=rootFolders.find(f=>f.name.trim().toLowerCase()==='series');
+     let seriesFolders=rootFolders;
+     if(!hasSeriesMatch&&wrapper){
+      const nested=(await children(wrapper.id)).filter(f=>f.mimeType===folderMime);
+      seriesFolders=[...rootFolders.filter(f=>f.id!==wrapper.id),...nested];
+     }
+     for(const f of seriesFolders){
       if(!seenFolders.has(f.id)){seenFolders.add(f.id);folders.push({...f,source:j+1})}
      }
      success++;
@@ -104,6 +113,7 @@ const PublicDriveLibrary=(()=>{
   }catch(e){lastError=e.message;throw e}
   finally{if(run===revision)busy=false}
  }
+ function has(k){return Boolean(index[k])}
  async function imageEntries(k){
   if(!has(k))return [];
   return (await children(index[k])).filter(f=>image.test(f.name)).sort((a,b)=>natural(a.name,b.name));
