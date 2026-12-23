@@ -73,13 +73,23 @@ const PublicDriveLibrary=(()=>{
      if(meta.mimeType!==folderMime)throw Error('Selected public Drive item is not a folder.');
      const rootFolders=(await children(selected[j])).filter(f=>f.mimeType===folderMime);
      const rootNames=rootFolders.map(f=>f.name);
-     const hasSeriesMatch=rootFolders.some(f=>DriveLibrary.candidates(f.name,rootNames).length===1);
      const wrapper=rootFolders.find(f=>f.name.trim().toLowerCase()==='series');
-     let seriesFolders=rootFolders;
-     if(!hasSeriesMatch&&wrapper){
+     let seriesFolders=rootFolders.filter(f=>f.id!==wrapper?.id);
+     if(wrapper){
       const nested=(await children(wrapper.id)).filter(f=>f.mimeType===folderMime);
-      seriesFolders=[...rootFolders.filter(f=>f.id!==wrapper.id),...nested];
+      seriesFolders.push(...nested);
      }
+     // Some libraries have an extra container level named after a story/collection.
+     // If its children are recognizable series, index those children instead.
+     const expanded=[];
+     for(const folder of seriesFolders){
+      const nested=(await children(folder.id)).filter(f=>f.mimeType===folderMime);
+      const recognized=nested.filter(child=>DriveLibrary.candidates(child.name,nested.map(x=>x.name)).length===1);
+      const parentMatches=DriveLibrary.candidates(folder.name,rootNames).length===1;
+      if(recognized.length && (!parentMatches || nested.length>1))expanded.push(...recognized);
+      else expanded.push(folder);
+     }
+     seriesFolders=expanded;
      for(const f of seriesFolders){
       if(!seenFolders.has(f.id)){seenFolders.add(f.id);folders.push({...f,source:j+1})}
      }
