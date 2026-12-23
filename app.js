@@ -1,4 +1,4 @@
-const VERSION='3.7.6',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.7',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -155,22 +155,60 @@ async downloads(){
  },
 
 settings(){
- const p=Store.prefs();$app.innerHTML=`<h1>Settings</h1><h2>Reading</h2><div class="row"><label>Mode <select id="m"><option value="single">Single</option><option value="double">Double</option><option value="scroll">Scroll</option></select></label><label>Zoom/fit <select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original</option></select></label><label>Direction <select id="d"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label></div>
- <h2>Local library</h2><p class="mu">Select the existing series folder on this PC. Covers use the first local page automatically. Pages are read directly from disk, never uploaded or copied into browser storage. Select series folder remembers your folder on supported browsers. Allow access on every visit if offered. The compatible picker works for this session only.</p><div class="row"><button id="local-pick" class="pri">Select series folder</button><button id="local-fallback">Compatible folder picker</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div><p class="mu" id="local-status" role="status"></p><details id="local-warnings" hidden><summary>Folder scan warnings</summary><pre id="local-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><h2>Public Google Drive images</h2><p class="mu">Loads images from the configured public Drive folder for every visitor. No Google sign-in is required. The API key and folder ID are stored in drive-public-config.js; restrict the key to Google Drive API and this website's referrer. The folder must be shared as Anyone with the link · Viewer.</p><div class="row"><button id="public-drive-rescan">Rescan public folder</button></div><p class="mu" id="public-drive-status" role="status"></p><details id="public-drive-skipped" hidden><summary>Public Drive scan warnings</summary><pre style="white-space:pre-wrap" id="public-drive-errors"></pre></details><h2>Private Google Drive library</h2><p class="mu">Optional: connect private series folders with Google sign-in. Read-only access; tokens stay in memory.</p><div class="row"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs" style="min-width:220px;max-width:100%;width:100%;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px"></textarea><button id="drive-connect">Connect & scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div><p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" hidden><summary>Folder scan warnings</summary><pre style="white-space:pre-wrap" id="drive-errors"></pre></details><h2>Backup</h2><p class="mu">Exports progress, statuses, favourites and preferences. Imported comic files are not included.</p><div class="row"><button id="ex">Export JSON</button><label class="ghost" style="border:1px solid var(--ln);padding:9px 14px;cursor:pointer;border-radius:3px">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>
- <h2>Install and updates</h2><div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div><p class="mu" id="ih">If install is unavailable: iOS Safari \u2192 Share \u2192 Add to Home Screen. Android/desktop Chrome \u2192 browser menu \u2192 Install.</p>
- <h2>Storage</h2><div class="row"><button id="cc">Clear app cache</button><button id="da" style="border-color:var(--ac)">Delete all imported files</button></div><p class="mu">Clearing the cache only removes saved app files and re-downloads them. Deleting imported files removes comic files but keeps progress.</p><p class="mu">ISSUE. v${VERSION}</p>`;
- const q=x=>$app.querySelector(x);q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
+ const p=Store.prefs();
+ $app.innerHTML =
+ '<div class="settings-page">' +
+  '<header class="settings-head"><h1>Settings</h1><p class="mu">Manage your reading preferences, libraries and app data.</p></header>' +
+  '<section class="settings-section"><h2>Reading</h2><div class="settings-grid">' +
+   '<label class="settings-field">Reading mode<select id="m"><option value="single">Single page</option><option value="double">Double page</option><option value="scroll">Vertical scroll</option></select></label>' +
+   '<label class="settings-field">Page fit<select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original size</option></select></label>' +
+   '<label class="settings-field">Reading direction<select id="d"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label>' +
+  '</div></section>' +
+  '<section class="settings-section"><h2>Libraries</h2>' +
+   '<div class="settings-card settings-feature"><div class="settings-card-head"><div><h3>Public Google Drive</h3><p class="mu">Shared comic images for ISSUE visitors. No Google sign-in required.</p></div><span class="settings-meta">Main library</span></div>' +
+    '<div class="row"><button id="public-drive-rescan" class="pri">Rescan public folder</button></div><p class="mu" id="public-drive-status" role="status"></p>' +
+    '<details id="public-drive-skipped" class="settings-warning" hidden><summary>Scan warnings</summary><pre id="public-drive-errors"></pre></details>' +
+   '</div>' +
+   '<details class="settings-card"><summary><span>Local library</span><span class="settings-meta">Files on this device</span></summary><div class="settings-body">' +
+    '<p class="mu">Select the existing series folder on this PC. Your comic files stay on your device and are not uploaded.</p>' +
+    '<div class="row"><button id="local-pick" class="pri">Select series folder</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div>' +
+    '<p class="mu" id="local-status" role="status"></p><details id="local-warnings" class="settings-warning" hidden><summary>Scan warnings</summary><pre id="local-errors"></pre></details>' +
+   '</div></details>' +
+   '<details class="settings-card"><summary><span>Private Google Drive</span><span class="settings-meta">Optional · sign-in required</span></summary><div class="settings-body">' +
+    '<p class="mu">Connect private series folders with Google sign-in. This is separate from the public image library.</p>' +
+    '<div class="settings-private-fields"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs"></textarea></div>' +
+    '<div class="row"><button id="drive-connect">Connect &amp; scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div>' +
+    '<p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" class="settings-warning" hidden><summary>Scan warnings</summary><pre id="drive-errors"></pre></details>' +
+   '</div></details>' +
+  '</section>' +
+  '<section class="settings-section"><h2>Backup & app</h2>' +
+   '<details class="settings-card"><summary><span>Backup and restore</span><span class="settings-meta">Progress and preferences</span></summary><div class="settings-body">' +
+    '<p class="mu">Backups include reading progress, statuses, favourites and preferences. Imported comic files are not included.</p>' +
+    '<div class="row"><button id="ex">Export JSON</button><label class="settings-file">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>' +
+   '</div></details>' +
+   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.7.7</span></summary><div class="settings-body">' +
+    '<div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div>' +
+    '<p class="mu">If install is unavailable: use your browser menu and choose Install or Add to Home Screen.</p>' +
+   '</div></details>' +
+   '<details class="settings-card"><summary><span>Storage and data</span><span class="settings-meta">Manage saved files</span></summary><div class="settings-body">' +
+    '<div class="row"><button id="cc">Clear app cache</button><button id="da" class="settings-danger">Delete all imported files</button></div>' +
+    '<p class="mu">Clearing the cache reloads app files. Deleting imported comics keeps your reading progress.</p>' +
+   '</div></details>' +
+  '</section>' +
+  '<footer class="settings-footer">ISSUE. · v3.7.7</footer>' +
+ '</div>';
+ const q=x=>$app.querySelector(x);
+ q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
  [['#m','mode'],['#f','fit'],['#d','dir']].forEach(([s,k])=>q(s).onchange=e=>{M.prefs[k]=e.target.value;Store.saveM();toast('Saved')});
- const lp=q('#local-pick'),lf=q('#local-fallback'),li=q('#local-input'),lr=q('#local-refresh'),ld=q('#local-disconnect'),ls=q('#local-status'),lw=q('#local-warnings'),le=q('#local-errors');
- const lstatus=(message)=>{const a=LocalFolderLibrary.status();lr.textContent=a.pending?'Reconnect':'Rescan';ls.textContent=message||(a.pending?'Reconnect '+a.pending+' to continue.':'')||(a.folder?a.folder+' — '+a.count+' issues ready on this device.'+(a.remembered?' Folder saved.':''):'No local folder selected.');le.textContent=a.warnings.join('\n');lw.hidden=!a.warnings.length;lp.disabled=a.busy;lf.disabled=a.busy;lr.disabled=(!a.pending&&!a.canRescan)||a.busy;ld.disabled=!a.pending&&!a.folder&&!a.busy};
- const lrun=async fn=>{try{lp.disabled=lf.disabled=lr.disabled=true;ls.textContent='Scanning local folder…';await fn();lstatus();if(LocalFolderLibrary.status().count)toast('Local library ready');else toast('No matching issues found')}catch(e){lstatus(e.name==='AbortError'?'Folder selection cancelled.':e.message)}};
+ const lp=q('#local-pick'),li=q('#local-input'),lr=q('#local-refresh'),ld=q('#local-disconnect'),ls=q('#local-status'),lw=q('#local-warnings'),le=q('#local-errors');
+ const lstatus=(message)=>{const a=LocalFolderLibrary.status();lr.textContent=a.pending?'Reconnect':'Rescan';ls.textContent=message||(a.pending?'Reconnect '+a.pending+' to continue.':'')||(a.folder?a.folder+' — '+a.count+' issues ready on this device.'+(a.remembered?' Folder saved.':''):'No local folder selected.');le.textContent=a.warnings.join('\n');lw.hidden=!a.warnings.length;lp.disabled=a.busy;lr.disabled=(!a.pending&&!a.canRescan)||a.busy;ld.disabled=!a.pending&&!a.folder&&!a.busy};
+ const lrun=async fn=>{try{lp.disabled=lr.disabled=true;ls.textContent='Scanning local folder…';await fn();lstatus();if(LocalFolderLibrary.status().count)toast('Local library ready');else toast('No matching issues found')}catch(e){lstatus(e.name==='AbortError'?'Folder selection cancelled.':e.message)}};
  lp.onclick=()=>window.showDirectoryPicker?lrun(()=>LocalFolderLibrary.pick()):li.click();
- lf.onclick=()=>li.click();
  li.onchange=()=>{if(li.files.length)lrun(()=>LocalFolderLibrary.selectFiles(li.files));li.value=''};
  lr.onclick=()=>lrun(()=>LocalFolderLibrary.status().pending?LocalFolderLibrary.reconnect():LocalFolderLibrary.rescan());
  ld.onclick=async()=>{try{await LocalFolderLibrary.disconnect();lstatus('Folder forgotten. Original files are unchanged.')}catch{lstatus('Disconnected, but could not clear saved access. Check browser site settings.')}document.querySelector('#toast').classList.remove('on')};lstatus();
  const pdr=q('#public-drive-rescan'),pds=q('#public-drive-status'),pderr=q('#public-drive-errors'),pdetails=q('#public-drive-skipped');
- const pstatus=(message)=>{const a=PublicDriveLibrary.status();pds.textContent=message||(a.error||(!a.configured?'Add your restricted Google Drive API key to drive-public-config.js.':a.connected?a.count+' public issue folders indexed.':'Public Drive is not scanned yet.'));pderr.textContent=a.skipped.join('\\n');pdetails.hidden=!a.skipped.length;pdr.disabled=!a.configured||a.busy};
+ const pstatus=(message)=>{const a=PublicDriveLibrary.status();pds.textContent=message||(a.error||(!a.configured?'Add your restricted Google Drive API key to drive-public-config.js.':a.connected?a.count+' public issue folders indexed.':'Public Drive is not scanned yet.'));pderr.textContent=a.skipped.join('\n');pdetails.hidden=!a.skipped.length;pdr.disabled=!a.configured||a.busy};
  pdr.onclick=async()=>{try{pstatus('Scanning public Google Drive folder…');await PublicDriveLibrary.scan();pstatus();toast('Public Drive library indexed')}catch(e){pstatus(e.message)}};
  pstatus();
  const dclient=q('#drive-client'),dfolder=q('#drive-folder'),ds=q('#drive-status'),derr=q('#drive-errors'),ddetails=q('#drive-skipped'),dc=q('#drive-connect'),dr=q('#drive-rescan'),dd=q('#drive-disconnect');
@@ -185,7 +223,8 @@ settings(){
  q('#in').onclick=()=>window.installEvent?window.installEvent.prompt():toast('Use your browser menu to install ISSUE.');
  q('#up').onclick=async()=>{const r=await navigator.serviceWorker?.getRegistration();if(!r)return toast('Offline mode is not active.');await r.update();toast(r.waiting||r.installing?'Update ready':'You have the latest version')};
  q('#cc').onclick=async()=>{if(confirm('Clear the app cache? Imported comics and progress are not affected.')){await Promise.all((await caches.keys()).filter(k=>k.startsWith('issue-v')).map(k=>caches.delete(k)));toast('Cache cleared. Reload while online.')}};
- q('#da').onclick=async()=>{if(confirm('Delete ALL imported comic files from this device? Reading progress is kept.')&&confirm('This cannot be undone. Delete files?')){for(const k of await Store.keys())await Store.delFiles(k);toast('Imported files deleted')}}}
+ q('#da').onclick=async()=>{if(confirm('Delete ALL imported comic files from this device? Reading progress is kept.')&&confirm('This cannot be undone. Delete files?')){for(const k of await Store.keys())await Store.delFiles(k);toast('Imported files deleted')}}
+}
 };
 Store.getKeys=Store.keys;
 
