@@ -41,7 +41,7 @@ const PublicDriveLibrary=(()=>{
   return response;
  }
  async function children(id){
-  if(!/^[\\w-]+$/.test(id))throw Error('Invalid public Drive folder ID.');
+  if(!/^[\w-]+$/.test(id))throw Error('Invalid public Drive folder ID.');
   if(childrenCache.has(id))return childrenCache.get(id);
   const task=(async()=>{
    const all=[];let pageToken;
