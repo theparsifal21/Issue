@@ -1,4 +1,4 @@
-const VERSION='3.7.5',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.7.6',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -48,7 +48,11 @@ customElements.define('issue-cover',class extends HTMLElement{
   if(this.ticket)return;
   const ticket=this.ticket={};
   try{
-   const file=await LocalFolderLibrary.firstPage(this.dataset.key);
+   const key=this.dataset.key;
+   let file=null;
+   if(LocalFolderLibrary.has(key))file=await LocalFolderLibrary.firstPage(key);
+   else if(PublicDriveLibrary.has(key))file=await PublicDriveLibrary.firstPage(key);
+   else if(DriveLibrary.has(key))file=await DriveLibrary.firstPage(key);
    if(!file||this.ticket!==ticket||!this.isConnected)return;
    const img=new Image();
    img.alt='';img.decoding='async';
@@ -60,11 +64,11 @@ customElements.define('issue-cover',class extends HTMLElement{
  }
 });
 function coverKey(s,n){
- if(!LocalFolderLibrary.firstPage)return '';
- const issue=n??nums(s).find(num=>LocalFolderLibrary.has(Store.key(s.id,num)));
+ const available=key=>LocalFolderLibrary.has(key)||PublicDriveLibrary.has(key)||DriveLibrary.has(key);
+ const issue=n??nums(s).find(num=>available(Store.key(s.id,num)));
  if(issue==null)return '';
  const key=Store.key(s.id,issue);
- return LocalFolderLibrary.has(key)?key:'';
+ return available(key)?key:'';
 }
 const coverStyle=document.createElement('style');
 coverStyle.textContent=`
@@ -135,7 +139,7 @@ async series(id){
  q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};q('#lb').onclick=()=>{toggleLib(id);views.series(id)};
  q('#go').onclick=()=>{const l=lastRead().find(x=>order.some(([sid,n])=>sid===x.s.id&&n===x.n));location.hash=`#/read/${l?l.s.id:order[0][0]}/${l?l.n:order[0][1]}${suffix}`};
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
- const draw=()=>{const f=q('#f').value;q('#il').innerHTML=order.filter(([sid,n])=>issueLabel(n).includes(f)||S(sid).name.toLowerCase().includes(f.toLowerCase())||(sid==='usmhalf'&&'1/2'.includes(f))).map(([id,n])=>{const s=S(id),extra=id==='usmann'?'Annual #'+n:id==='usm-super'?'Super-Special':id==='usmhalf'?'#1/2':'',k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||DriveLibrary.has(k);
+ const draw=()=>{const f=q('#f').value;q('#il').innerHTML=order.filter(([sid,n])=>issueLabel(n).includes(f)||S(sid).name.toLowerCase().includes(f.toLowerCase())||(sid==='usmhalf'&&'1/2'.includes(f))).map(([id,n])=>{const s=S(id),extra=id==='usmann'?'Annual #'+n:id==='usm-super'?'Super-Special':id==='usmhalf'?'#1/2':'',k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||PublicDriveLibrary.has(k)||DriveLibrary.has(k);
   const st=pr?.done?'Read':pr?'In progress':'Unread';
   return lv==='grid'?`<a class="card" href="#/read/${id}/${n}${suffix}" style="text-decoration:none;color:inherit">${cover(s,'#'+issueLabel(n),n)}<div class="mu">${arc?battleLabel([id,n])+' · ':extra?extra+' · ':''}${st}${loc?' \u00B7 Local':host?' \u00B7 Available':''}</div></a>`:
   `<div class="irow">${cover(s,'#'+issueLabel(n),n)}<div class="g"><b>${extra?'Ultimate Spider-Man '+extra:esc(s.name)+' #'+issueLabel(n)}</b><div class="mu">${st}</div></div><span class="tag ${loc||host?'ok':''}">${loc?'On this device':host?'Available':'Not available'}</span><a href="#/read/${id}/${n}${suffix}" class="pri" style="padding:9px 14px;text-decoration:none;color:inherit;border-radius:3px">${loc||host?'Read':'View'}</a><button data-t="${esc(k)}" aria-label="Toggle read">${pr?.done?'\u2713 Read':'Mark read'}</button></div>`}).join('')||empty('No issue with that number.');
@@ -152,7 +156,7 @@ async downloads(){
 
 settings(){
  const p=Store.prefs();$app.innerHTML=`<h1>Settings</h1><h2>Reading</h2><div class="row"><label>Mode <select id="m"><option value="single">Single</option><option value="double">Double</option><option value="scroll">Scroll</option></select></label><label>Zoom/fit <select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original</option></select></label><label>Direction <select id="d"><option value="ltr">Left to right</option><option value="rtl">Right to left</option></select></label></div>
- <h2>Local library</h2><p class="mu">Select the existing series folder on this PC. Covers use the first local page automatically. Pages are read directly from disk, never uploaded or copied into browser storage. Select series folder remembers your folder on supported browsers. Allow access on every visit if offered. The compatible picker works for this session only.</p><div class="row"><button id="local-pick" class="pri">Select series folder</button><button id="local-fallback">Compatible folder picker</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div><p class="mu" id="local-status" role="status"></p><details id="local-warnings" hidden><summary>Folder scan warnings</summary><pre id="local-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><h2>Google Drive library</h2><p class="mu">Connect one or more private series folders. Share folders from other accounts with your main Google account, then sign in once. Read-only access; tokens stay in memory.</p><div class="row"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs" style="min-width:220px;max-width:100%;width:100%;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px"></textarea><button id="drive-connect">Connect & scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div><p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" hidden><summary>Folder scan warnings</summary><pre style="white-space:pre-wrap" id="drive-errors"></pre></details><h2>Backup</h2><p class="mu">Exports progress, statuses, favourites and preferences. Imported comic files are not included.</p><div class="row"><button id="ex">Export JSON</button><label class="ghost" style="border:1px solid var(--ln);padding:9px 14px;cursor:pointer;border-radius:3px">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>
+ <h2>Local library</h2><p class="mu">Select the existing series folder on this PC. Covers use the first local page automatically. Pages are read directly from disk, never uploaded or copied into browser storage. Select series folder remembers your folder on supported browsers. Allow access on every visit if offered. The compatible picker works for this session only.</p><div class="row"><button id="local-pick" class="pri">Select series folder</button><button id="local-fallback">Compatible folder picker</button><input id="local-input" type="file" webkitdirectory multiple hidden><button id="local-refresh">Rescan</button><button id="local-disconnect">Disconnect</button></div><p class="mu" id="local-status" role="status"></p><details id="local-warnings" hidden><summary>Folder scan warnings</summary><pre id="local-errors" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><h2>Public Google Drive images</h2><p class="mu">Loads images from the configured public Drive folder for every visitor. No Google sign-in is required. The API key and folder ID are stored in drive-public-config.js; restrict the key to Google Drive API and this website's referrer. The folder must be shared as Anyone with the link · Viewer.</p><div class="row"><button id="public-drive-rescan">Rescan public folder</button></div><p class="mu" id="public-drive-status" role="status"></p><details id="public-drive-skipped" hidden><summary>Public Drive scan warnings</summary><pre style="white-space:pre-wrap" id="public-drive-errors"></pre></details><h2>Private Google Drive library</h2><p class="mu">Optional: connect private series folders with Google sign-in. Read-only access; tokens stay in memory.</p><div class="row"><input id="drive-client" placeholder="Google OAuth client ID" aria-label="Google OAuth client ID"><textarea id="drive-folder" rows="3" placeholder="One Google Drive series folder URL per line" aria-label="Google Drive series folder URLs" style="min-width:220px;max-width:100%;width:100%;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--ln);border-radius:4px"></textarea><button id="drive-connect">Connect & scan</button><button id="drive-rescan">Rescan</button><button id="drive-disconnect">Disconnect</button></div><p class="mu" id="drive-status" role="status"></p><details id="drive-skipped" hidden><summary>Folder scan warnings</summary><pre style="white-space:pre-wrap" id="drive-errors"></pre></details><h2>Backup</h2><p class="mu">Exports progress, statuses, favourites and preferences. Imported comic files are not included.</p><div class="row"><button id="ex">Export JSON</button><label class="ghost" style="border:1px solid var(--ln);padding:9px 14px;cursor:pointer;border-radius:3px">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>
  <h2>Install and updates</h2><div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div><p class="mu" id="ih">If install is unavailable: iOS Safari \u2192 Share \u2192 Add to Home Screen. Android/desktop Chrome \u2192 browser menu \u2192 Install.</p>
  <h2>Storage</h2><div class="row"><button id="cc">Clear app cache</button><button id="da" style="border-color:var(--ac)">Delete all imported files</button></div><p class="mu">Clearing the cache only removes saved app files and re-downloads them. Deleting imported files removes comic files but keeps progress.</p><p class="mu">ISSUE. v${VERSION}</p>`;
  const q=x=>$app.querySelector(x);q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
@@ -165,6 +169,10 @@ settings(){
  li.onchange=()=>{if(li.files.length)lrun(()=>LocalFolderLibrary.selectFiles(li.files));li.value=''};
  lr.onclick=()=>lrun(()=>LocalFolderLibrary.status().pending?LocalFolderLibrary.reconnect():LocalFolderLibrary.rescan());
  ld.onclick=async()=>{try{await LocalFolderLibrary.disconnect();lstatus('Folder forgotten. Original files are unchanged.')}catch{lstatus('Disconnected, but could not clear saved access. Check browser site settings.')}document.querySelector('#toast').classList.remove('on')};lstatus();
+ const pdr=q('#public-drive-rescan'),pds=q('#public-drive-status'),pderr=q('#public-drive-errors'),pdetails=q('#public-drive-skipped');
+ const pstatus=(message)=>{const a=PublicDriveLibrary.status();pds.textContent=message||(a.error||(!a.configured?'Add your restricted Google Drive API key to drive-public-config.js.':a.connected?a.count+' public issue folders indexed.':'Public Drive is not scanned yet.'));pderr.textContent=a.skipped.join('\\n');pdetails.hidden=!a.skipped.length;pdr.disabled=!a.configured||a.busy};
+ pdr.onclick=async()=>{try{pstatus('Scanning public Google Drive folder…');await PublicDriveLibrary.scan();pstatus();toast('Public Drive library indexed')}catch(e){pstatus(e.message)}};
+ pstatus();
  const dclient=q('#drive-client'),dfolder=q('#drive-folder'),ds=q('#drive-status'),derr=q('#drive-errors'),ddetails=q('#drive-skipped'),dc=q('#drive-connect'),dr=q('#drive-rescan'),dd=q('#drive-disconnect');
  const cfg=DriveLibrary.config();dclient.value=cfg.client||'';dfolder.value=cfg.roots.join('\n');
  const dstatus=(message)=>{const a=DriveLibrary.status();ds.textContent=message||(a.connected?a.count+' issue folders indexed across Google Drive (pages checked when opened).':'Not connected. Sign in to access your private folder.');derr.textContent=a.skipped.join('\n');ddetails.hidden=!a.skipped.length;dc.disabled=a.busy;dr.disabled=!a.connected||a.busy;dd.disabled=!a.connected&&!a.busy};
@@ -228,7 +236,7 @@ async function readRoute(id,n){
  const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
  const k=Store.key(id,n),arc=location.hash.endsWith('/battleworld')&&battleOrder.some(([sid,num])=>sid===id&&num===n),parentId=arc?'battleworld':readingParent(id),list=arc?battleOrder:readingOrder(S(parentId)),destination=arc?entry=>entry?battleLabel(entry):'':issueDestination,at=list.findIndex(([sid,num])=>sid===id&&num===n);
  $app.innerHTML='<div class="sk"></div>';
- let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${parentId}">Back to issues</a></p>`);return}
+ let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&PublicDriveLibrary.has(k))files=await PublicDriveLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${parentId}">Back to issues</a></p>`);return}
  const go=d=>{const m=list[at+d];m!==undefined?location.hash=`#/read/${m[0]}/${m[1]}${arc?'/battleworld':''}`:toast('No more issues in this series')};
  if(!files?.length){
   $app.innerHTML=`<h1>${esc(s.name)} #${issueLabel(n)}</h1><p class="mu">This issue is not available in your library yet. Select your local series folder or connect Google Drive in Settings.</p><div class="row"><a href="#/settings">Connect library</a><a href="#/series/${parentId}">Back to issues</a></div>`;return}
@@ -257,6 +265,7 @@ let reloading;const hadSW=!!navigator.serviceWorker?.controller;navigator.servic
 async function startIssue(){
  $app.innerHTML='<p class="mu" role="status">Opening your library…</p>';
  await loadLocalLibrary();
+ try{await PublicDriveLibrary.initialize()}catch(e){console.warn('Public Google Drive unavailable',e)}
  try{await LocalFolderLibrary.restore?.()}catch{ /* Offer a user-initiated retry below. */ }
  addEventListener('hashchange',route);
  await route();
