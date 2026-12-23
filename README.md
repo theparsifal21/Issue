@@ -89,3 +89,8 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 
 ## Deployment
 GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.6.0. Browser testing and live deployment verification remain outstanding.
+
+
+## Public Google Drive image library
+
+ISSUE can read issue-page images from a publicly shared Google Drive folder. Set the folder to **Anyone with the link · Viewer**, enable the Google Drive API in Google Cloud, and create an API key restricted to the Drive API and the deployed website's HTTP referrer. Add that key to `drive-public-config.js`; the supplied folder ID is already configured there. The folder should contain series folders, issue folders, then image files (JPG, PNG, WEBP, GIF or AVIF). The public library is read-only and does not change collection progress or backup data. The API key is visible in the frontend, so HTTP-referrer and API restrictions are required.
