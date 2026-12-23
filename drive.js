@@ -148,5 +148,12 @@ const DriveLibrary=(()=>{
   }
   return result;
  }
- return {config,save,authorize,scan,status,has,files,disconnect,reset,candidates,number};
+ async function firstPage(k){
+  if(!has(k))return null;
+  const pages=(await children(index[k])).filter(f=>/\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+  if(!pages.length)return null;
+  const blob=await (await request('files/'+encodeURIComponent(pages[0].id),{alt:'media'})).blob();
+  return new File([blob],pages[0].name,{type:blob.type});
+ }
+ return {config,save,authorize,scan,status,has,files,firstPage,disconnect,reset,candidates,number};
 })();
