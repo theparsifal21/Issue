@@ -4,6 +4,6 @@
 //   Website restriction: https://theparsifal21.github.io/*
 // Add localhost referrers only if you use a local development server.
 window.ISSUE_PUBLIC_DRIVE = {
-  apiKey: "",
+  apiKey: "AIzaSyDLcljiSTxjm2evYty0OZg8WNBsm_FyJuo",
   roots: ["1hViRnis46r4NZRkiB6vgkB0AT_7fYxV2"]
 };
