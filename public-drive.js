@@ -16,7 +16,7 @@ const PublicDriveLibrary=(()=>{
   const c=config(),items=Array.isArray(c.roots)?c.roots:c.root?[c.root]:[];
   return [...new Set(items.map(folderId).filter(Boolean))];
  };
- let index=Object.create(null),skipped=[],busy=false,ready=false,revision=0,lastError='',firstCache=new Map(),resourceKeys=new Map();
+ let index=Object.create(null),skipped=[],busy=false,ready=false,revision=0,lastError='',firstCache=new Map(),childrenCache=new Map(),resourceKeys=new Map();
  if(config().resourceKey&&roots()[0])resourceKeys.set(roots()[0],String(config().resourceKey));
  function status(){
   return {configured:Boolean(apiKey()&&roots().length),connected:ready,busy,count:Object.keys(index).length,skipped:[...skipped],error:lastError,roots:roots()};
@@ -41,28 +41,27 @@ const PublicDriveLibrary=(()=>{
   return response;
  }
  async function children(id){
-  if(!/^[\w-]+$/.test(id))throw Error('Invalid public Drive folder ID.');
-  const all=[];let pageToken;
-  do{
-   const params={
-    q:"'"+id+"' in parents and trashed = false",
-    fields:'nextPageToken,files(id,name,mimeType,resourceKey)',
-    pageSize:'1000',
-    supportsAllDrives:'true',
-    includeItemsFromAllDrives:'true'
-   };
-   if(pageToken)params.pageToken=pageToken;
-   const data=await (await request('files',params,id)).json();
-   for(const f of data.files||[])remember(f);
-   all.push(...(data.files||[]));pageToken=data.nextPageToken;
-  }while(pageToken);
-  return all;
+  if(!/^[\\w-]+$/.test(id))throw Error('Invalid public Drive folder ID.');
+  if(childrenCache.has(id))return childrenCache.get(id);
+  const task=(async()=>{
+   const all=[];let pageToken;
+   do{
+    const params={q:"'"+id+"' in parents and trashed = false",fields:'nextPageToken,files(id,name,mimeType,resourceKey)',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true'};
+    if(pageToken)params.pageToken=pageToken;
+    const data=await (await request('files',params,id)).json();
+    for(const f of data.files||[])remember(f);
+    all.push(...(data.files||[]));pageToken=data.nextPageToken;
+   }while(pageToken);
+   return all;
+  })();
+  childrenCache.set(id,task);
+  try{return await task}catch(e){childrenCache.delete(id);throw e}
  }
  async function scan(selectedRoots){
   if(busy)throw Error('A public Drive scan is already running.');
   const selected=[...new Set((selectedRoots||roots()).map(folderId).filter(Boolean))];
   if(!selected.length)throw Error('Add the public Drive folder ID in drive-public-config.js.');
-  const run=++revision;busy=true;ready=false;lastError='';
+  const run=++revision;busy=true;ready=false;lastError='';childrenCache.clear();firstCache.clear();
   const next=Object.create(null),missing=[],duplicates=new Set(),folders=[],seenFolders=new Set();
   let success=0;
   try{
@@ -87,25 +86,30 @@ const PublicDriveLibrary=(()=>{
      success++;
     }catch(e){if(run!==revision)throw e;missing.push('Drive folder '+(j+1)+': '+e.message)}
    }
-   for(let i=0;i<folders.length;i++){
-    if(run!==revision)throw Error('Public Drive scan cancelled.');
-    const folder=folders[i];
-    const matches=DriveLibrary.candidates(folder.name,folders.map(f=>f.name));
-    const label='Folder '+folder.source+' / '+folder.name;
-    if(matches.length!==1){missing.push(label+' (unknown or ambiguous series; keep year or volume in the folder name)');continue}
-    const series=matches[0],valid=nums(series);
-    let sub;
-    try{sub=(await children(folder.id)).filter(f=>f.mimeType===folderMime)}
-    catch(e){if(run!==revision)throw e;missing.push(label+': '+e.message);continue}
-    if(!sub.length&&valid.length!==1){missing.push(label+' (no issue folders)');continue}
-    for(const f of sub.length?sub:valid.length===1?[folder]:[]){
-     const n=f===folder?valid[0]:DriveLibrary.number(f.name)??(valid.length===1?valid[0]:null);
-     if(!valid.includes(n)){missing.push(label+'/'+f.name+' (unknown issue number)');continue}
-     const k=series.id+':'+n;
-     if(next[k]||duplicates.has(k)){delete next[k];duplicates.add(k);missing.push(label+'/'+f.name+' (duplicate issue '+k+')');continue}
-     next[k]=f.id;
+   let cursor=0;
+   const worker=async()=>{
+    while(true){
+     const i=cursor++;
+     if(i>=folders.length)return;
+     if(run!==revision)throw Error('Public Drive scan cancelled.');
+     const folder=folders[i],matches=DriveLibrary.candidates(folder.name,folders.map(f=>f.name));
+     const label='Folder '+folder.source+' / '+folder.name;
+     if(matches.length!==1){missing.push(label+' (unknown or ambiguous series; keep year or volume in the folder name)');continue}
+     const series=matches[0],valid=nums(series);
+     let sub;
+     try{sub=(await children(folder.id)).filter(f=>f.mimeType===folderMime)}
+     catch(e){if(run!==revision)throw e;missing.push(label+': '+e.message);continue}
+     if(!sub.length&&valid.length!==1){missing.push(label+' (no issue folders)');continue}
+     for(const f of sub.length?sub:valid.length===1?[folder]:[]){
+      const n=f===folder?valid[0]:DriveLibrary.number(f.name)??(valid.length===1?valid[0]:null);
+      if(!valid.includes(n)){missing.push(label+'/'+f.name+' (unknown issue number)');continue}
+      const k=series.id+':'+n;
+      if(next[k]||duplicates.has(k)){delete next[k];duplicates.add(k);missing.push(label+'/'+f.name+' (duplicate issue '+k+')');continue}
+      next[k]=f.id;
+     }
     }
-   }
+   };
+   await Promise.all(Array.from({length:Math.min(6,folders.length)},worker));
    if(run!==revision)throw Error('Public Drive scan cancelled.');
    if(!success)throw Error(missing.join('\n')||'No public Drive folders are accessible. Check the sharing settings.');
    index=next;skipped=missing;firstCache.clear();ready=true;
