@@ -1,4 +1,4 @@
-const VERSION='3.8.4',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.9.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -24,7 +24,7 @@ function readingOrder(s){
 const started=s=>nums(s).some(n=>P[Store.key(s.id,n)]);
 const STATUS={none:'Not started',reading:'Reading',completed:'Completed',hold:'On hold',plan:'Plan to read'};
 const status=s=>M.status[s.id]||(pct(s)===100?'completed':started(s)?'reading':'none');
-const hue=id=>({inv:'#3a1b22',usm:'#1b2438',ucs:'#2a1d33'}[id]||'#2a1519');
+const hue=id=>({inv:'#4A3E54',usm:'#334750',ucs:'#6B5878'}[id]||'#4A3E54');
 // Keep file handles and cover data on this device. Release offscreen images.
 const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
@@ -186,7 +186,7 @@ settings(){
     '<p class="mu">Backups include reading progress, statuses, favourites and preferences. Imported comic files are not included.</p>' +
     '<div class="row"><button id="ex">Export JSON</button><label class="settings-file">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>' +
    '</div></details>' +
-   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.8.4</span></summary><div class="settings-body">' +
+   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.9.0</span></summary><div class="settings-body">' +
     '<div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div>' +
     '<p class="mu">If install is unavailable: use your browser menu and choose Install or Add to Home Screen.</p>' +
    '</div></details>' +
@@ -195,7 +195,7 @@ settings(){
     '<p class="mu">Clearing the cache reloads app files. Deleting imported comics keeps your reading progress.</p>' +
    '</div></details>' +
   '</section>' +
-  '<footer class="settings-footer">ISSUE. · v3.8.4</footer>' +
+  '<footer class="settings-footer">ISSUE. · v3.9.0</footer>' +
  '</div>';
  const q=x=>$app.querySelector(x);
  q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
