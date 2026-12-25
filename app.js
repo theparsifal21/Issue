@@ -1,13 +1,13 @@
-const VERSION='3.10.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.10.2',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
-const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
+const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
+const NAV=[['home','Home'],['discover','Discover'],['history','History'],['settings','Settings']];
 const link=(r,l,on)=>`<a href="#/${r}" class="${on?'on':''}" ${on?'aria-current="page"':''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[r]}</svg><span>${l}</span></a>`;
-function drawNav(cur){document.querySelector('#nav').innerHTML=NAV.map(([r,l])=>link(r,l,r===cur)).join('');document.querySelector('#tabs').innerHTML=NAV.filter(n=>n[0]!=='history').map(([r,l])=>link(r,l,r===cur)).join('')}
+function drawNav(cur){document.querySelector('#nav').innerHTML=NAV.map(([r,l])=>link(r,l,r===cur)).join('');document.querySelector('#tabs').innerHTML=NAV.map(([r,l])=>link(r,l,r===cur)).join('')}
 document.querySelector('#col').onclick=()=>{document.body.classList.toggle('col');localStorage.setItem('issue-col',document.body.classList.contains('col')?1:'')};
 if(localStorage.getItem('issue-col'))document.body.classList.add('col');
 const toast=(m,btn)=>{const t=document.querySelector('#toast');t.innerHTML=esc(m)+(btn?` <button id="tb">${btn[0]}</button>`:'');t.classList.add('on');if(btn)t.querySelector('#tb').onclick=btn[1];else setTimeout(()=>t.classList.remove('on'),3500)};
-const fmt=b=>b>1e9?(b/1e9).toFixed(2)+' GB':b>1e6?(b/1e6).toFixed(1)+' MB':Math.round(b/1e3)+' KB';
+
 const S=id=>CATALOG.find(s=>s.id===id),P=Store.progress,M=Store.meta;
 const universe=s=>s.universe||'ultimate';
 const universeOptions='<option value="">All universes</option><option value="ultimate">Ultimate Marvel</option><option value="amalgam">Amalgam Comics</option>';
@@ -87,26 +87,17 @@ const card=s=>`<button class="card" data-s="${s.id}" aria-label="${esc(s.name)}"
 const bind=()=>$app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>location.hash='#/series/'+b.dataset.s);
 const lastRead=()=>Object.entries(P).filter(([,v])=>v.t).sort((a,b)=>b[1].t-a[1].t).map(([k,v])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i)),n=+k.slice(i+1);return s&&nums(s).includes(n)&&{s,n,k,v}}).filter(Boolean);
 const empty=(t,a)=>`<div class="empty">${t}${a||''}</div>`;
-function toggleLib(id){M.lib[id]=!Store.inLib(id);Store.saveM()}
 
 // ---------- views ----------
 const views={
 home(){
  const lr=lastRead(),inProg=lr.filter(x=>!x.v.done).filter((x,i,a)=>a.findIndex(y=>y.s===x.s)===i).slice(0,8),feat=inProg[0]?.s||CATALOG[0];
- const lib=CATALOG.filter(s=>Store.inLib(s.id)),rec=CATALOG.filter(s=>!Store.inLib(s.id)&&lib.some(l=>l.publisher===s.publisher||l.genres.some(g=>s.genres.includes(g))));
- $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${coverKey(feat)?`<issue-cover hero data-key="${esc(coverKey(feat))}"></issue-cover>`:feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button><button id="fl">${Store.inLib(feat.id)?'In library':'Add to library'}</button></div></div></section>
+ $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${coverKey(feat)?`<issue-cover hero data-key="${esc(coverKey(feat))}"></issue-cover>`:feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button></div></div></section>
  <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name,x.n)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
- <h2>Ultimate Universe library</h2>${battleLink}${lib.some(s=>universe(s)==='ultimate')?`<div class="grid">${lib.filter(s=>universe(s)==='ultimate').map(card).join('')}</div>`:empty('No Ultimate titles in your library.')}
- <h2>Amalgam Comics · 1996</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1996).map(card).join('')}</div>
- <h2>Amalgam Comics · 1997</h2><div class="grid">${lib.filter(s=>universe(s)==='amalgam'&&!s.related&&s.start===1997).map(card).join('')}</div>
- <h2>Related DC / Marvel crossovers</h2><div class="grid">${lib.filter(s=>s.related).map(card).join('')}</div>
- <h2>Recently added</h2><div id="ra"></div>${rec.length?`<h2>Recommended</h2><div class="grid">${rec.map(card).join('')}</div>`:''}`;
+ `;
  const first=()=>{const l=lastRead().find(x=>x.s===feat&&!x.v.done);if(l)return`#/read/${l.s.id}/${l.n}`;return`#/read/${feat.id}/${nums(feat)[0]}`};
  $app.querySelector('#fr').onclick=()=>location.hash=first();
- $app.querySelector('#fl').onclick=()=>{toggleLib(feat.id);views.home()};
  $app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const i=b.dataset.r.lastIndexOf(':');location.hash=`#/read/${b.dataset.r.slice(0,i)}/${b.dataset.r.slice(i+1)}`});
- const imp=Object.entries(M.imports).filter(([k])=>S(k.slice(0,k.lastIndexOf(':')))).sort((a,b)=>b[1]-a[1]).slice(0,6);
- $app.querySelector('#ra').innerHTML=imp.length?`<div class="lst">${imp.map(([k])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s?`<a class="irow" href="#/read/${s.id}/${k.slice(i+1)}">${esc(s.name)} #${issueLabel(k.slice(i+1))}</a>`:''}).join('')}</div>`:empty('Available issues will appear here.');
  bind()},
 
 discover(){
@@ -115,28 +106,15 @@ discover(){
  const draw=()=>{const t=q.value.trim().toLowerCase();const u=$app.querySelector('#un').value;const found=CATALOG.filter(s=>(!u||universe(s)===u)&&[s.name,s.publisher,...s.genres].join(' ').toLowerCase().includes(t));res.innerHTML=found.length?`<div class="grid">${found.map(card).join('')}</div>`:empty('No matching series.');bind()};
  q.oninput=draw;$app.querySelector('#un').onchange=draw;draw()},
 
-library(){
- const L=JSON.parse(localStorage.getItem('issue-view')||'{"v":"grid","sort":"title"}');
- const opt=(a,all)=>`<option value="">${all}</option>`+[...new Set(a)].sort().map(x=>`<option>${esc(x)}</option>`).join('');
- $app.innerHTML=`<h1>Comic Library</h1>${battleLink}<div class="tools"><input id="q" type="search" placeholder="Search library" aria-label="Search"><select id="un" aria-label="Universe">${universeOptions}</select><select id="pu" aria-label="Publisher">${opt(CATALOG.map(s=>s.publisher),'All publishers')}</select><select id="ge" aria-label="Genre">${opt(CATALOG.flatMap(s=>s.genres),'All genres')}</select><select id="yr" aria-label="Year">${opt(CATALOG.map(s=>s.start),'Any year')}</select><select id="st" aria-label="Status"><option value="">Any status</option>${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="fav">Favourites</option></select><select id="so" aria-label="Sort"><option value="title">Title</option><option value="read">Recently read</option><option value="added">Recently added</option><option value="prog">Progress</option></select><button id="vw">${L.v==='grid'?'List':'Grid'}</button></div><div id="out"></div>`;
- const g=s=>$app.querySelector(s);g('#so').value=L.sort;g('#un').value=L.universe||'';
- const draw=()=>{const q=g('#q').value.toLowerCase(),u=g('#un').value,pu=g('#pu').value,ge=g('#ge').value,yr=g('#yr').value,st=g('#st').value,lr=lastRead();
-  let r=CATALOG.filter(s=>(!u||universe(s)===u)&&Store.inLib(s.id)&&s.name.toLowerCase().includes(q)&&(!pu||s.publisher===pu)&&(!ge||s.genres.includes(ge))&&(!yr||String(s.start)===yr)&&(!st||(st==='fav'?M.fav[s.id]:status(s)===st)));
-  const so=g('#so').value,lt=s=>lr.find(x=>x.s===s)?.v.t||0;
-  r.sort(so==='read'?(a,b)=>lt(b)-lt(a):so==='prog'?(a,b)=>pct(b)-pct(a):so==='added'?(a,b)=>(M.lib[b.id]||0)-(M.lib[a.id]||0):(a,b)=>a.name.localeCompare(b.name));
-  g('#out').innerHTML=!r.length?empty('No series match these filters.'):L.v==='grid'?`<div class="grid">${r.map(card).join('')}</div>`:`<div class="lst">${r.map(s=>`<button class="irow card" data-s="${s.id}"><div class="g"><h3>${esc(s.name)}${M.fav[s.id]?' \u2605':''}</h3><div class="mu">${esc(s.publisher)} \u00B7 ${years(s)} \u00B7 ${STATUS[status(s)]}</div></div><span class="mu">${pct(s)}%</span></button>`).join('')}</div>`;bind()};
- $app.querySelectorAll('.tools input,.tools select').forEach(e=>e.oninput=()=>{localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value,universe:g('#un').value}));draw()});
- g('#vw').onclick=()=>{L.v=L.v==='grid'?'list':'grid';localStorage.setItem('issue-view',JSON.stringify({...L,sort:g('#so').value,universe:g('#un').value}));views.library()};draw()},
-
-async series(id){
+ async series(id){
  const arc=id==='battleworld',suffix=arc?'/battleworld':'';
- const s=arc?{...S('sw2015'),name:'Battleworld',desc:'Secret Wars, Battleworld and Ultimate End in one reading order.',writers:['Various'],artists:['Various']}:S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/library">Back to library</a></p>');return}
+ const s=arc?{...S('sw2015'),name:'Battleworld',desc:'Secret Wars, Battleworld and Ultimate End in one reading order.',writers:['Various'],artists:['Various']}:S(id);if(!s){$app.innerHTML=empty('Series not found.','<p><a href="#/discover">Back to library</a></p>');return}
  const order=arc?battleOrder:readingOrder(s),progress=order.map(([sid,n])=>P[Store.key(sid,n)]);
  const keys=new Set(await Store.getKeys());const lv=localStorage.getItem('issue-iv')||'list';
- $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1>${!arc&&battleOrder.some(([sid])=>sid===id)?battleLink:""}<dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${order.length} \u00B7 ${progress.filter(v=>v?.done).length} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${progress.some(Boolean)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><button id="lb">${Store.inLib(s.id)?'Remove from library':'Add to library'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
+ $app.innerHTML=`<div class="det">${cover(s)}<div><h1>${esc(s.name)}</h1>${!arc&&battleOrder.some(([sid])=>sid===id)?battleLink:""}<dl><dt>Publisher</dt><dd>${esc(s.publisher)}</dd><dt>Writers</dt><dd>${esc(s.writers.join(', '))}</dd><dt>Artists</dt><dd>${esc(s.artists.join(', '))}</dd><dt>Published</dt><dd>${years(s)} \u00B7 ${s.status}</dd><dt>Genres</dt><dd>${esc(s.genres.join(', '))}</dd><dt>Issues</dt><dd>${order.length} \u00B7 ${progress.filter(v=>v?.done).length} read</dd><dt>Status</dt><dd><select id="ss">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></dd></dl><p>${esc(s.desc)}</p><div class="row"><button class="pri" id="go">${progress.some(Boolean)?'Continue reading':'Start reading'}</button><button id="fv">${M.fav[s.id]?'\u2605 Favourited':'\u2606 Favourite'}</button><a href="${s.url}" target="_blank" rel="noopener">Reference page</a></div></div></div>
  <h2>${arc||id==='usm'?'Reading order':'Issues'}</h2><div class="row"><input id="f" placeholder="Find issue number" aria-label="Find issue"><button id="iv">${lv==='grid'?'List':'Grid'} view</button></div><br><div id="il" class="${lv==='grid'?'grid':'lst'}"></div>`;
- const q=x=>$app.querySelector(x);if(arc){q('#ss').parentElement.previousElementSibling.remove();q('#ss').parentElement.hidden=true;q('#lb').hidden=q('#fv').hidden=true}q('#ss').value=status(s);q('#ss').onchange=e=>{M.status[s.id]=e.target.value;Store.saveM()};
- q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};q('#lb').onclick=()=>{toggleLib(id);views.series(id)};
+ const q=x=>$app.querySelector(x);if(arc){q('#ss').parentElement.previousElementSibling.remove();q('#ss').parentElement.hidden=true;q('#fv').hidden=true}q('#ss').value=status(s);q('#ss').onchange=e=>{M.status[s.id]=e.target.value;Store.saveM()};
+ q('#fv').onclick=()=>{M.fav[s.id]=!M.fav[s.id];Store.saveM();views.series(id)};
  q('#go').onclick=()=>{const l=lastRead().find(x=>order.some(([sid,n])=>sid===x.s.id&&n===x.n));location.hash=`#/read/${l?l.s.id:order[0][0]}/${l?l.n:order[0][1]}${suffix}`};
  q('#iv').onclick=()=>{localStorage.setItem('issue-iv',lv==='grid'?'list':'grid');views.series(id)};
  const draw=()=>{const f=q('#f').value;q('#il').innerHTML=order.filter(([sid,n])=>issueLabel(n).includes(f)||S(sid).name.toLowerCase().includes(f.toLowerCase())||(sid==='usmhalf'&&'1/2'.includes(f))).map(([id,n])=>{const s=S(id),extra=id==='usmann'?'Annual #'+n:id==='usm-super'?'Super-Special':id==='usmhalf'?'#1/2':'',k=Store.key(id,n),pr=P[k],loc=keys.has(k)||LocalFolderLibrary.has(k),host=hostedPaths(k).length>0||PublicDriveLibrary.has(k)||DriveLibrary.has(k);
@@ -148,17 +126,11 @@ async series(id){
 
 history(){const h=lastRead();$app.innerHTML=`<h1>History</h1><br>${h.length?`<div class="lst">${h.map(x=>`<a class="irow" href="#/read/${x.s.id}/${x.n}" style="color:inherit;text-decoration:none">${cover(x.s,x.s.name,x.n)}<div class="g"><b>${esc(x.s.name)} #${issueLabel(x.n)}</b><div class="mu">Page ${(x.v.page||0)+1} \u00B7 ${new Date(x.v.t).toLocaleString()}${x.v.done?' \u00B7 Read':''}</div></div></a>`).join('')}</div>`:empty('Reading activity will show here.')}`},
 
-async downloads(){
- const [sizes,est]=await Promise.all([Store.sizes(),navigator.storage?.estimate?.().catch(()=>null)]);const ks=Object.keys(sizes).filter(k=>S(k.slice(0,k.lastIndexOf(':')))),tot=ks.reduce((a,k)=>a+sizes[k],0);
- $app.innerHTML=`<h1>Downloads</h1><p class="mu">Imported files on this device: ${ks.length} issues, ${fmt(tot)}${est?.quota?` \u00B7 browser quota ${fmt(est.usage)} / ${fmt(est.quota)}`:''}</p><br>${ks.length?`<div class="lst">${ks.map(k=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return`<div class="irow"><div class="g"><b>${esc(s?s.name:k)} #${issueLabel(k.slice(i+1))}</b><div class="mu">${fmt(sizes[k])}</div></div><button data-d="${esc(k)}">Remove file</button></div>`}).join('')}</div>`:empty('No saved issues yet.')}`;
- $app.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(confirm('Remove this imported file? Your reading progress is kept.')){await Store.delFiles(b.dataset.d);views.downloads()}});
- },
-
-settings(){
+ settings(){
  const p=Store.prefs();
  $app.innerHTML =
  '<div class="settings-page">' +
-  '<header class="settings-head"><h1>Settings</h1><p class="mu">Manage your reading preferences, libraries and app data.</p></header>' +
+  '<header class="settings-head"><h1>Settings</h1><p class="mu">Manage your reading preferences and app data.</p></header>' +
   '<section class="settings-section"><h2>Reading</h2><div class="settings-grid">' +
    '<label class="settings-field">Reading mode<select id="m"><option value="single">Single page</option><option value="double">Double page</option><option value="scroll">Vertical scroll</option></select></label>' +
    '<label class="settings-field">Page fit<select id="f"><option value="width">Fit width</option><option value="height">Fit height</option><option value="orig">Original size</option></select></label>' +
@@ -274,7 +246,7 @@ function issueDestination(entry){
  return '#'+issueLabel(n);
 }
 async function readRoute(id,n){
- const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/library';return}
+ const s=S(id);if(!s||!nums(s).includes(n)){location.hash='#/discover';return}
  const k=Store.key(id,n),arc=location.hash.endsWith('/battleworld')&&battleOrder.some(([sid,num])=>sid===id&&num===n),parentId=arc?'battleworld':readingParent(id),list=arc?battleOrder:readingOrder(S(parentId)),destination=arc?entry=>entry?battleLabel(entry):'':issueDestination,at=list.findIndex(([sid,num])=>sid===id&&num===n);
  $app.innerHTML='<div class="sk"></div>';
  let files;try{files=await Store.getFiles(k);if(!files?.length&&LocalFolderLibrary.has(k))files=await LocalFolderLibrary.files(k);if(!files?.length&&PublicDriveLibrary.has(k))files=await PublicDriveLibrary.files(k);if(!files?.length&&DriveLibrary.has(k))files=await DriveLibrary.files(k);if(!files?.length)files=await hostedFiles(k)}catch(e){$app.innerHTML=empty('Could not load issue: '+esc(e.message),`<p><a href="#/series/${parentId}">Back to issues</a></p>`);return}
@@ -291,7 +263,7 @@ async function route(){
  // The app shell survives issue changes. Release fullscreen only on leaving the reader.
  if(document.fullscreenElement===$app&&!location.hash.startsWith('#/read/'))document.exitFullscreen().catch(()=>{});
  if(cleanup){cleanup();cleanup=null}if(window._pu){URL.revokeObjectURL(window._pu);window._pu=null}
- const [r='home',a,b]=location.hash.replace(/^#\//,'').split('/');drawNav(r==='series'||r==='read'?'library':r);
+ const [requested='home',a,b]=location.hash.replace(/^#\//,'').split('/');const r=['library','downloads'].includes(requested)?'discover':requested;if(r!==requested)location.hash='#/discover';drawNav(r==='series'||r==='read'?'discover':r);
  document.querySelector('#side').style.display=r==='read'?'none':'';document.querySelector('#tabs').style.display=r==='read'?'none':'';
  $app.style.marginLeft=r==='read'?'0':'';$app.style.padding=r==='read'?'0':'';
  try{if(r==='read')await readRoute(a,+b);else await (views[r]||views.home)(a);if(r!=='read')window.scrollTo(0,0)}catch(e){$app.innerHTML=empty('Something went wrong: '+esc(e.message),'<p><a href="#/home">Go home</a></p>')}}
