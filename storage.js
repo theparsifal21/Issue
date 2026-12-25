@@ -10,9 +10,39 @@ return{
  key:(id,n)=>id+':'+n,
  get progress(){return progress},get meta(){return meta},
  prefs:()=>({...defaults,...meta.prefs}),
- saveP(){localStorage.setItem('issue-progress',JSON.stringify(progress))},
- saveM(){localStorage.setItem('issue-meta',JSON.stringify(meta))},
+ saveP(){localStorage.setItem('issue-progress',JSON.stringify(progress));window.IssueSync?.queue()},
+ saveM(){meta.syncUpdatedAt=Date.now();localStorage.setItem('issue-meta',JSON.stringify(meta));window.IssueSync?.queue()},
  setProg(k,patch){progress[k]={...progress[k],...patch,t:Date.now()};this.saveP()},
+ cloudSnapshot(){
+  const clean=o=>{const out={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o))if(!['__proto__','prototype','constructor'].includes(k))out[k]=o[k];return out};
+  const m=clean(meta);
+  return {progress:clean(progress),meta:{fav:clean(m.fav),status:clean(m.status),lib:clean(m.lib),prefs:clean(m.prefs),syncUpdatedAt:Number(m.syncUpdatedAt)||0}};
+ },
+ mergeCloud(remote){
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const clean=o=>{const out={};if(record(o))for(const k of Object.keys(o))if(!['__proto__','prototype','constructor'].includes(k))out[k]=o[k];return out};
+  if(!record(remote))return;
+  const incoming=record(remote.progress)?remote.progress:{};
+  for(const k of Object.keys(incoming)){
+   if(['__proto__','prototype','constructor'].includes(k)||!record(incoming[k]))continue;
+   const a=progress[k],b=incoming[k],at=Number(a?.t)||0,bt=Number(b.t)||0;
+   if(!record(a)||bt>at)progress[k]=clean(b);
+  }
+  const rm=record(remote.meta)?remote.meta:{},localStamp=Number(meta.syncUpdatedAt)||0,remoteStamp=Number(rm.syncUpdatedAt)||0;
+  const fields=['fav','status','lib','prefs'];
+  if(localStamp&&remoteStamp&&remoteStamp>localStamp){
+   for(const k of fields)meta[k]=clean(rm[k]);
+  }else{
+   for(const k of fields){
+    const target=record(meta[k])?clean(meta[k]):{},source=record(rm[k])?rm[k]:{};
+    for(const key of Object.keys(source))if(!['__proto__','prototype','constructor'].includes(key)&&!Object.prototype.hasOwnProperty.call(target,key))target[key]=source[key];
+    meta[k]=target;
+   }
+  }
+  meta.syncUpdatedAt=Math.max(localStamp,remoteStamp);
+  localStorage.setItem('issue-progress',JSON.stringify(progress));
+  localStorage.setItem('issue-meta',JSON.stringify(meta));
+ },
  inLib:id=>meta.lib[id]!==false,
  getFiles:k=>tx('readonly',o=>o.get(k)),
  async putFiles(k,f){await tx('readwrite',o=>o.put(f,k));meta.imports[k]=Date.now();this.saveM()},

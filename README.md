@@ -97,3 +97,18 @@ GitHub Pages, main / root. Refresh after deployment. Application shell cache: is
 ## Public Google Drive image library
 
 ISSUE can read issue-page images from a publicly shared Google Drive folder. Set the folder to **Anyone with the link · Viewer**, enable the Google Drive API in Google Cloud, and create an API key restricted to the Drive API and the deployed website's HTTP referrer. Add that key to `drive-public-config.js`; the supplied folder ID is already configured there. The folder should contain series folders, issue folders, then image files (JPG, PNG, WEBP, GIF or AVIF). The public library is read-only and does not change collection progress or backup data. The API key is visible in the frontend, so HTTP-referrer and API restrictions are required.
+
+
+## Cross-device sync (Firebase)
+
+ISSUE uses Firebase Authentication (Google) and Cloud Firestore to sync reading progress, favourites, series statuses, library selections, and reading preferences. Comic files remain in their existing local or Google Drive storage and are not uploaded to Firestore.
+
+### Firebase setup
+
+1. Enable Google as an Authentication provider in Firebase Authentication.
+2. Create a Cloud Firestore database.
+3. In Firebase Authentication settings, add `theparsifal21.github.io` to Authorized domains.
+4. Publish the contents of `firestore.rules` in the Firestore Rules tab.
+5. Keep `firebase-config.js` populated with the Firebase web app configuration for this project.
+
+Each signed-in user can read and write only their own `users/{uid}/appData/state` document. First sign-in merges local and cloud progress by the newest progress timestamp; missing collection settings are restored without blindly replacing existing local values.
