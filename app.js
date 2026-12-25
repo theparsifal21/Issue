@@ -199,7 +199,7 @@ settings(){
   '<footer class="settings-footer">ISSUE. · v3.9.2</footer>' +
  '</div>';
  const q=x=>$app.querySelector(x);
- IssueSync?.attach?.();
+ window.IssueSync?.attach?.();
  q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
  [['#m','mode'],['#f','fit'],['#d','dir']].forEach(([s,k])=>q(s).onchange=e=>{M.prefs[k]=e.target.value;Store.saveM();toast('Saved')});
  const lp=q('#local-pick'),li=q('#local-input'),lr=q('#local-refresh'),ld=q('#local-disconnect'),ls=q('#local-status'),lw=q('#local-warnings'),le=q('#local-errors');
