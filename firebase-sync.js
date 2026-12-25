@@ -1,7 +1,7 @@
 /* ISSUE. cross-device sync. Comic files and Drive credentials are never uploaded. */
 (()=> {
  const state={user:null,ready:false,busy:false,error:'',timer:null,unsub:null};
- let attached=false;
+ let attached=false,initialAuthResolved=false;
  const emit=()=>window.dispatchEvent(new CustomEvent('issue-sync-state'));
  const set=(patch)=>{Object.assign(state,patch);emit()};
  const available=()=>!!(window.firebase&&window.ISSUE_FIREBASE_CONFIG&&window.ISSUE_FIREBASE_CONFIG.apiKey);
@@ -56,12 +56,46 @@
    listen();
   }catch(e){set({ready:false,busy:false,error:e.message});}
  }
- auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e=>set({error:e.message}));
- auth.onAuthStateChanged(initializeUser);
+ function closeWelcome(){
+  const dialog=document.querySelector('#dlg');
+  if(dialog?.dataset.kind==='sync-welcome'&&dialog.open)dialog.close();
+ }
+ function welcomePrompt(){
+  const dialog=document.querySelector('#dlg');
+  if(!dialog||dialog.open||state.user)return;
+  dialog.dataset.kind='sync-welcome';
+  dialog.innerHTML='<div class="sync-welcome"><p class="settings-meta">ISSUE. · CLOUD SYNC</p><h2>Keep your reading progress with you</h2><p class="mu">Sign in with Google to sync your reading progress and collection settings across devices. Your comic files stay where they are.</p><div class="row"><button id="sync-welcome-signin" class="pri">Continue with Google</button><button id="sync-welcome-later" class="ghost">Not now</button></div><p class="mu" id="sync-welcome-error" role="status"></p></div>';
+  dialog.querySelector('#sync-welcome-signin').onclick=signIn;
+  dialog.querySelector('#sync-welcome-later').onclick=()=>dialog.close();
+  dialog.onclose=()=>{
+   if(dialog.dataset.kind==='sync-welcome'){
+    dialog.innerHTML='';
+    delete dialog.dataset.kind;
+    dialog.onclose=null;
+   }
+  };
+  dialog.showModal();
+ }
+ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{
+  auth.onAuthStateChanged(user=>{
+   if(!initialAuthResolved){
+    initialAuthResolved=true;
+    if(!user)welcomePrompt();
+   }
+   if(user)closeWelcome();
+   initializeUser(user);
+  });
+ }).catch(e=>{set({error:e.message});welcomePrompt()});
  async function signIn(){
   const provider=new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({prompt:'select_account'});
-  try{await auth.signInWithPopup(provider)}catch(e){set({error:e.code==='auth/popup-blocked'?'Popup blocked. Allow popups for this site and try again.':e.message})}
+  try{await auth.signInWithPopup(provider)}
+  catch(e){
+   const message=e.code==='auth/popup-blocked'?'Popup blocked. Allow popups for this site and try again.':e.message;
+   set({error:message});
+   const hint=document.querySelector('#sync-welcome-error');
+   if(hint)hint.textContent=message;
+  }
  }
  async function signOut(){try{await auth.signOut()}catch(e){set({error:e.message})}}
  async function syncNow(){if(!state.user)return;await mergeAndWrite()}
