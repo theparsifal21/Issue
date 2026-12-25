@@ -30,14 +30,28 @@ const PublicDriveLibrary=(()=>{
   const headers={};
   const rk=fileId&&resourceKeys.get(fileId);
   if(rk)headers['X-Goog-Drive-Resource-Keys']=fileId+'/'+rk;
-  const response=await fetch(url.toString(),{headers,cache:'no-store'});
-  if(!response.ok){
-   let detail='';
-   try{const body=await response.json();detail=body.error?.message||''}catch{}
-   if(response.status===403)throw Error('Google Drive denied access. Check that the folder is shared as “Anyone with the link” (Viewer), Drive API is enabled, and the API key allows this website. '+detail);
-   if(response.status===404)throw Error('The public Drive folder or a file was not found. Check the folder link and sharing permissions. '+detail);
-   throw Error('Google Drive API returned HTTP '+response.status+'. '+detail);
+  let response,lastError;
+  for(let attempt=0;attempt<4;attempt++){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   try{
+    response=await fetch(url.toString(),{headers,cache:'no-store',signal:controller.signal});
+    clearTimeout(timeout);
+    if(response.ok)break;
+    if(![408,429,500,502,503,504].includes(response.status)){
+     let detail='';try{const body=await response.json();detail=body.error?.message||''}catch{}
+     if(response.status===403)throw Error('Google Drive denied access. Check that the folder is shared as “Anyone with the link” (Viewer), Drive API is enabled, and the API key allows this website. '+detail);
+     if(response.status===404)throw Error('The public Drive folder or a file was not found. Check the folder link and sharing permissions. '+detail);
+     throw Error('Google Drive API returned HTTP '+response.status+'. '+detail);
+    }
+    lastError=Error('Google Drive temporarily returned HTTP '+response.status+'.');
+   }catch(e){
+    clearTimeout(timeout);
+    if(e.message.startsWith('Google Drive denied')||e.message.startsWith('The public Drive')||e.message.startsWith('Google Drive API returned'))throw e;
+    lastError=e.name==='AbortError'?Error('Google Drive request timed out.'):e;
+   }
+   if(attempt<3)await new Promise(resolve=>setTimeout(resolve,400*Math.pow(2,attempt)+Math.random()*250));
   }
+  if(!response?.ok)throw Error('Google Drive could not load an image after several attempts. '+(lastError?.message||'Check your connection and retry.'));
   return response;
  }
  async function children(id){
@@ -132,17 +146,33 @@ const PublicDriveLibrary=(()=>{
   if(!has(k))return [];
   return (await children(index[k])).filter(f=>image.test(f.name)).sort((a,b)=>natural(a.name,b.name));
  }
+ // Reuse recent image blobs and coalesce simultaneous requests for the same Drive file.
+ const mediaCache=new Map(),mediaPending=new Map(),MEDIA_LIMIT=32;
  async function download(file){
   remember(file);
-  const blob=await (await request('files/'+encodeURIComponent(file.id),{alt:'media'},file.id)).blob();
-  return new File([blob],file.name,{type:file.mimeType||blob.type||'application/octet-stream'});
+  if(mediaCache.has(file.id)){
+   const cached=mediaCache.get(file.id);mediaCache.delete(file.id);mediaCache.set(file.id,cached);return cached;
+  }
+  if(mediaPending.has(file.id))return mediaPending.get(file.id);
+  const task=(async()=>{
+   const response=await request('files/'+encodeURIComponent(file.id),{alt:'media'},file.id);
+   const blob=await response.blob();
+   if(!blob.size||blob.type.includes('text/html'))throw Error('Google Drive returned an empty or invalid image: '+file.name);
+   const result=new File([blob],file.name,{type:file.mimeType||blob.type||'application/octet-stream'});
+   mediaCache.set(file.id,result);
+   while(mediaCache.size>MEDIA_LIMIT)mediaCache.delete(mediaCache.keys().next().value);
+   return result;
+  })();
+  mediaPending.set(file.id,task);
+  try{return await task}finally{mediaPending.delete(file.id)}
  }
  async function files(k){
   if(!has(k))return [];
   const pages=await imageEntries(k);
   if(!pages.length)throw Error('This public Drive issue folder has no image pages. Add JPG, PNG, WEBP, GIF or AVIF files.');
-  const result=[];
-  for(let i=0;i<pages.length;i+=4)result.push(...await Promise.all(pages.slice(i,i+4).map(download)));
+  const result=new Array(pages.length);let cursor=0;
+  const worker=async()=>{while(cursor<pages.length){const i=cursor++;result[i]=await download(pages[i])}};
+  await Promise.all(Array.from({length:Math.min(3,pages.length)},worker));
   return result;
  }
  async function firstPage(k){
@@ -160,6 +190,6 @@ const PublicDriveLibrary=(()=>{
   if(!apiKey()||!roots().length)return status();
   return scan(roots());
  }
- function reset(){revision++;index=Object.create(null);skipped=[];busy=false;ready=false;lastError='';firstCache.clear();resourceKeys.clear();if(config().resourceKey&&roots()[0])resourceKeys.set(roots()[0],String(config().resourceKey))}
+ function reset(){revision++;index=Object.create(null);skipped=[];busy=false;ready=false;lastError='';firstCache.clear();mediaCache.clear();mediaPending.clear();resourceKeys.clear();if(config().resourceKey&&roots()[0])resourceKeys.set(roots()[0],String(config().resourceKey))}
  return {config:()=>({...config(),roots:roots()}),initialize,scan,status,has,files,firstPage,reset};
 })();
