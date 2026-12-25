@@ -94,12 +94,10 @@ home(){
  const lr=lastRead(),inProg=lr.filter(x=>!x.v.done).filter((x,i,a)=>a.findIndex(y=>y.s===x.s)===i).slice(0,8),feat=inProg[0]?.s||CATALOG[0];
  $app.innerHTML=`<section class="hero" style="--hc:${hue(feat.id)}">${coverKey(feat)?`<issue-cover hero data-key="${esc(coverKey(feat))}"></issue-cover>`:feat.cover?`<img class="bg" src="${esc(feat.cover)}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(feat.name)}</h1><p class="mu">${esc(feat.publisher)} \u00B7 ${years(feat)} \u00B7 ${nums(feat).length} issues</p><p>${esc(feat.desc)}</p><div class="row"><button class="pri" id="fr">${started(feat)?'Continue reading':'Start reading'}</button></div></div></section>
  <h2>Continue reading</h2>${inProg.length?`<div class="rail">${inProg.map(x=>`<button class="card" data-r="${x.k}">${cover(x.s,x.s.name,x.n)}<h3>${esc(x.s.name)} #${issueLabel(x.n)}</h3><div class="mu">Page ${(x.v.page||0)+1}</div><div class="bar"><i style="width:${x.v.done?100:0}%"></i></div></button>`).join('')}</div>`:empty('Nothing started yet. Open a series to browse issues.')}
- <h2>Recently added</h2><div id="ra"></div>`;
+ `;
  const first=()=>{const l=lastRead().find(x=>x.s===feat&&!x.v.done);if(l)return`#/read/${l.s.id}/${l.n}`;return`#/read/${feat.id}/${nums(feat)[0]}`};
  $app.querySelector('#fr').onclick=()=>location.hash=first();
  $app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const i=b.dataset.r.lastIndexOf(':');location.hash=`#/read/${b.dataset.r.slice(0,i)}/${b.dataset.r.slice(i+1)}`});
- const imp=Object.entries(M.imports).filter(([k])=>S(k.slice(0,k.lastIndexOf(':')))).sort((a,b)=>b[1]-a[1]).slice(0,6);
- $app.querySelector('#ra').innerHTML=imp.length?`<div class="lst">${imp.map(([k])=>{const i=k.lastIndexOf(':'),s=S(k.slice(0,i));return s?`<a class="irow" href="#/read/${s.id}/${k.slice(i+1)}">${esc(s.name)} #${issueLabel(k.slice(i+1))}</a>`:''}).join('')}</div>`:empty('Available issues will appear here.');
  bind()},
 
 discover(){
