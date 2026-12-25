@@ -187,7 +187,7 @@ settings(){
     '<p class="mu">Imports merge safely: newer reading progress wins; existing local favourites, statuses and preferences are kept. Imported comic files are not included.</p>' +
     '<div class="row"><button id="ex">Export JSON</button><label class="settings-file">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>' +
    '</div></details>' +
-   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.9.2</span></summary><div class="settings-body">' +
+   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.10.0</span></summary><div class="settings-body">' +
     '<div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div>' +
     '<p class="mu">If install is unavailable: use your browser menu and choose Install or Add to Home Screen.</p>' +
    '</div></details>' +
@@ -196,7 +196,7 @@ settings(){
     '<p class="mu">Clearing the cache reloads app files. Deleting imported comics keeps your reading progress.</p>' +
    '</div></details>' +
   '</section>' +
-  '<footer class="settings-footer">ISSUE. · v3.9.2</footer>' +
+  '<footer class="settings-footer">ISSUE. · v3.10.0</footer>' +
  '</div>';
  const q=x=>$app.querySelector(x);
  window.IssueSync?.attach?.();
