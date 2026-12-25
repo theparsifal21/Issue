@@ -1,6 +1,7 @@
 /* ISSUE. cross-device sync. Comic files and Drive credentials are never uploaded. */
 (()=> {
  const state={user:null,ready:false,busy:false,error:'',timer:null,unsub:null};
+ let attached=false;
  const emit=()=>window.dispatchEvent(new CustomEvent('issue-sync-state'));
  const set=(patch)=>{Object.assign(state,patch);emit()};
  const available=()=>!!(window.firebase&&window.ISSUE_FIREBASE_CONFIG&&window.ISSUE_FIREBASE_CONFIG.apiKey);
@@ -33,10 +34,10 @@
   if(!state.user)return;
   state.unsub=refFor(state.user.uid).onSnapshot(snap=>{
    if(!snap.exists||!state.ready)return;
-   const data=snap.data(),before=Store.cloudSnapshot();
+   const data=snap.data();
    Store.mergeCloud(data);
-   const after=Store.cloudSnapshot();
-   if(!same(before,after))queue();
+   const after=Store.cloudSnapshot(),remote={progress:data.progress||{},meta:data.meta||{}};
+   if(!same(after,remote))queue();
    set({error:''});
   },e=>set({error:e.message}));
  }
@@ -77,7 +78,7 @@
    signin.disabled=state.busy;signout.disabled=state.busy;now.disabled=state.busy;
   };
   signin.onclick=signIn;signout.onclick=signOut;now.onclick=syncNow;
-  window.addEventListener('issue-sync-state',paint);paint();
+  if(!attached){window.addEventListener('issue-sync-state',paint);attached=true;}paint();
  }
  window.IssueSync={queue,attach,signIn,signOut,syncNow,status:()=>({...state})};
 })();
