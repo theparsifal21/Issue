@@ -1,4 +1,4 @@
-# ISSUE. v3.9.2 — Ultimate Marvel & Amalgam Comics
+# ISSUE. v3.10.1 — Ultimate Marvel & Amalgam Comics
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
 
