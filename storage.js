@@ -30,14 +30,12 @@ return{
   }
   const rm=record(remote.meta)?remote.meta:{},localStamp=Number(meta.syncUpdatedAt)||0,remoteStamp=Number(rm.syncUpdatedAt)||0;
   const fields=['fav','status','lib','prefs'];
-  if(localStamp&&remoteStamp&&remoteStamp>localStamp){
-   for(const k of fields)meta[k]=clean(rm[k]);
-  }else{
-   for(const k of fields){
-    const target=record(meta[k])?clean(meta[k]):{},source=record(rm[k])?rm[k]:{};
-    for(const key of Object.keys(source))if(!['__proto__','prototype','constructor'].includes(key)&&!Object.prototype.hasOwnProperty.call(target,key))target[key]=source[key];
-    meta[k]=target;
-   }
+  const remoteWins=!!(localStamp&&remoteStamp&&remoteStamp>localStamp);
+  for(const k of fields){
+   const localMap=record(meta[k])?clean(meta[k]):{},remoteMap=record(rm[k])?clean(rm[k]):{};
+   const target=remoteWins?remoteMap:localMap,source=remoteWins?localMap:remoteMap;
+   for(const key of Object.keys(source))if(!Object.prototype.hasOwnProperty.call(target,key))target[key]=source[key];
+   meta[k]=target;
   }
   meta.syncUpdatedAt=Math.max(localStamp,remoteStamp);
   localStorage.setItem('issue-progress',JSON.stringify(progress));
