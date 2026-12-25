@@ -1,4 +1,4 @@
-const VERSION='3.9.2',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.10.0',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -182,6 +182,7 @@ settings(){
    '</div></details>' +
   '</section>' +
   '<section class="settings-section"><h2>Backup & app</h2>' +
+   '<div class="settings-card settings-feature"><div class="settings-card-head"><div><h3>Cloud sync</h3><p class="mu">Sync reading progress and collection settings across your devices. Comic files stay on their existing storage.</p></div><span class="settings-meta" id="sync-state">Checking…</span></div><p class="mu" id="sync-user" role="status">Checking sign-in status…</p><div class="row"><button id="sync-signin" class="pri">Sign in with Google</button><button id="sync-signout" hidden>Sign out</button><button id="sync-now" hidden>Sync now</button></div><p class="mu" id="sync-detail" role="status"></p></div>' +
    '<details class="settings-card"><summary><span>Backup and restore</span><span class="settings-meta">Progress and preferences</span></summary><div class="settings-body">' +
     '<p class="mu">Imports merge safely: newer reading progress wins; existing local favourites, statuses and preferences are kept. Imported comic files are not included.</p>' +
     '<div class="row"><button id="ex">Export JSON</button><label class="settings-file">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>' +
@@ -198,6 +199,7 @@ settings(){
   '<footer class="settings-footer">ISSUE. · v3.9.2</footer>' +
  '</div>';
  const q=x=>$app.querySelector(x);
+ IssueSync?.attach?.();
  q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
  [['#m','mode'],['#f','fit'],['#d','dir']].forEach(([s,k])=>q(s).onchange=e=>{M.prefs[k]=e.target.value;Store.saveM();toast('Saved')});
  const lp=q('#local-pick'),li=q('#local-input'),lr=q('#local-refresh'),ld=q('#local-disconnect'),ls=q('#local-status'),lw=q('#local-warnings'),le=q('#local-errors');
