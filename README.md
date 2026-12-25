@@ -1,4 +1,4 @@
-# ISSUE. v3.7.8 — Ultimate Marvel & Amalgam Comics
+# ISSUE. v3.9.2 — Ultimate Marvel & Amalgam Comics
 
 Personal comic reader for the original Earth-1610 Ultimate Marvel imprint (2000–2015), including the 2014 relaunch titles and the 2015 Ultimate End finale. Not the 2023 Earth-6160 reboot. The catalog contains 76 series/special groups and 710 issue entries, based on the publication lists linked below. It includes annuals, miniseries, one-shots, special numbering and selected related titles such as Spider-Men and Hunger. It is not a verified exhaustive list of every Earth-616 crossover, variant or promotional edition. No comic pages or cover images are bundled.
 
@@ -87,8 +87,11 @@ Existing Ultimate Spider-Man IDs (usm and ucs), progress and imported files are 
 - https://en.wikipedia.org/wiki/List_of_Ultimate_Marvel_publications
 - https://www.marvel.com/comics/series
 
+## Backup and restore
+Backup exports include reading progress and metadata, not comic page files. Imports are validated and merged safely: missing entries are restored, newer reading progress takes priority, and existing favourites, statuses, library selections and preferences are preserved when a backup contains conflicting values. Invalid backup structures are rejected. Export format version: 3.9.2.
+
 ## Deployment
-GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.7.8. Browser testing and live deployment verification remain outstanding.
+GitHub Pages, main / root. Refresh after deployment. Application shell cache: issue-v3.9.2. Browser testing and live deployment verification remain outstanding.
 
 
 ## Public Google Drive image library
