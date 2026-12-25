@@ -1,4 +1,4 @@
-const VERSION='3.9.1',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
+const VERSION='3.9.2',$app=document.querySelector('#app'),dlg=document.querySelector('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ICON={home:'<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',discover:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',library:'<path d="M4 4h5v16H4zM10 4h5v16h-5zM16 5l4-1 4 15-4 1z"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',downloads:'<path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
 const NAV=[['home','Home'],['discover','Discover'],['library','Library'],['history','History'],['downloads','Downloads'],['settings','Settings']];
@@ -183,10 +183,10 @@ settings(){
   '</section>' +
   '<section class="settings-section"><h2>Backup & app</h2>' +
    '<details class="settings-card"><summary><span>Backup and restore</span><span class="settings-meta">Progress and preferences</span></summary><div class="settings-body">' +
-    '<p class="mu">Backups include reading progress, statuses, favourites and preferences. Imported comic files are not included.</p>' +
+    '<p class="mu">Imports merge safely: newer reading progress wins; existing local favourites, statuses and preferences are kept. Imported comic files are not included.</p>' +
     '<div class="row"><button id="ex">Export JSON</button><label class="settings-file">Import JSON<input id="im" type="file" accept=".json" hidden></label></div>' +
    '</div></details>' +
-   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.9.1</span></summary><div class="settings-body">' +
+   '<details class="settings-card"><summary><span>Install and updates</span><span class="settings-meta">App version 3.9.2</span></summary><div class="settings-body">' +
     '<div class="row"><button id="in">Install app</button><button id="up">Check for update</button></div>' +
     '<p class="mu">If install is unavailable: use your browser menu and choose Install or Add to Home Screen.</p>' +
    '</div></details>' +
@@ -195,7 +195,7 @@ settings(){
     '<p class="mu">Clearing the cache reloads app files. Deleting imported comics keeps your reading progress.</p>' +
    '</div></details>' +
   '</section>' +
-  '<footer class="settings-footer">ISSUE. · v3.9.1</footer>' +
+  '<footer class="settings-footer">ISSUE. · v3.9.2</footer>' +
  '</div>';
  const q=x=>$app.querySelector(x);
  q('#m').value=p.mode;q('#f').value=p.fit;q('#d').value=p.dir;
@@ -219,7 +219,7 @@ settings(){
  dr.onclick=async()=>{try{const next=DriveLibrary.config();await dscan(next.roots)}catch(e){dstatus(e.message)}};
  dd.onclick=()=>{DriveLibrary.disconnect();dstatus('Disconnected from Google Drive.')};dstatus();
  q('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Store.exportJSON()],{type:'application/json'}));a.download='issue-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
- q('#im').onchange=async e=>{try{if(!confirm('Merge this backup into your current data?'))return;Store.importJSON(await e.target.files[0].text());toast('Backup restored')}catch(x){toast(x.message)}};
+ q('#im').onchange=async e=>{try{if(!confirm('Merge this backup into your current data?'))return;const result=Store.importJSON(await e.target.files[0].text());toast('Backup merged safely · '+result.added+' added, '+result.updated+' updated')}catch(x){toast(x.message)}};
  q('#in').onclick=()=>window.installEvent?window.installEvent.prompt():toast('Use your browser menu to install ISSUE.');
  q('#up').onclick=async()=>{const r=await navigator.serviceWorker?.getRegistration();if(!r)return toast('Offline mode is not active.');await r.update();toast(r.waiting||r.installing?'Update ready':'You have the latest version')};
  q('#cc').onclick=async()=>{if(confirm('Clear the app cache? Imported comics and progress are not affected.')){await Promise.all((await caches.keys()).filter(k=>k.startsWith('issue-v')).map(k=>caches.delete(k)));toast('Cache cleared. Reload while online.')}};
