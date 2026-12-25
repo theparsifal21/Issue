@@ -19,6 +19,50 @@ return{
  async delFiles(k){await tx('readwrite',o=>o.delete(k));delete meta.imports[k];this.saveM()},
  keys:()=>tx('readonly',o=>o.getAllKeys()),
  async sizes(){const d=await db;return new Promise(ok=>{const out={},c=d.transaction('files').objectStore('files').openCursor();c.onsuccess=()=>{const cur=c.result;if(!cur)return ok(out);out[cur.key]=(cur.value||[]).reduce((a,f)=>a+f.size,0);cur.continue()};c.onerror=()=>ok(out)})},
- exportJSON:()=>JSON.stringify({app:'ISSUE.',version:'3.7.0',progress,meta},null,1),
- importJSON(txt){const j=JSON.parse(txt);if(j.app!=='ISSUE.'||!j.progress)throw Error('Not an ISSUE. backup file.');Object.assign(progress,j.progress);Object.assign(meta,j.meta||{});this.saveP();this.saveM()}
+ exportJSON:()=>JSON.stringify({app:'ISSUE.',version:'3.9.2',progress,meta},null,1),
+ importJSON(txt){
+  const j=JSON.parse(txt);
+  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  if(!record(j)||j.app!=='ISSUE.'||!record(j.progress)||('meta'in j&&!record(j.meta)))throw Error('Not a valid ISSUE. backup file.');
+  const safeKeys=o=>Object.keys(o).filter(k=>k!=='__proto__'&&k!=='prototype'&&k!=='constructor');
+  const copyRecord=o=>{const out={};for(const k of safeKeys(o))out[k]=o[k];return out};
+  const backupProgress=j.progress;
+  let added=0,updated=0;
+  for(const k of safeKeys(backupProgress)){
+   const incoming=backupProgress[k];
+   if(!record(incoming))continue;
+   const current=progress[k];
+   if(!record(current)){progress[k]=copyRecord(incoming);added++;continue}
+   const incomingTime=Number(incoming.t),currentTime=Number(current.t);
+   if(Number.isFinite(incomingTime)&&(!Number.isFinite(currentTime)||incomingTime>currentTime)){
+    progress[k]=copyRecord(incoming);updated++;
+   }
+  }
+  const incomingMeta=record(j.meta)?j.meta:{};
+  const mergeMissing=(current,incoming)=>{
+   const out=record(current)?copyRecord(current):{};
+   if(record(incoming))for(const k of safeKeys(incoming))if(!Object.prototype.hasOwnProperty.call(out,k))out[k]=incoming[k];
+   return out;
+  };
+  meta=record(meta)?meta:{};
+  // Keep this device's existing favourites, statuses, library choices and preferences.
+  // Restore backup values only for entries that are not already present locally.
+  for(const key of ['fav','status','lib','prefs'])meta[key]=mergeMissing(meta[key],incomingMeta[key]);
+  // Import timestamps describe local file imports; retain the newest known timestamp.
+  const localImports=record(meta.imports)?copyRecord(meta.imports):{};
+  const backupImports=record(incomingMeta.imports)?incomingMeta.imports:{};
+  for(const k of safeKeys(backupImports)){
+   const next=Number(backupImports[k]),current=Number(localImports[k]);
+   if(!Object.prototype.hasOwnProperty.call(localImports,k)||(Number.isFinite(next)&&(!Number.isFinite(current)||next>current)))localImports[k]=backupImports[k];
+  }
+  meta.imports=localImports;
+  // Preserve unknown/future metadata fields without replacing local values.
+  for(const k of safeKeys(incomingMeta)){
+   if(['fav','status','lib','prefs','imports','worker'].includes(k))continue;
+   if(!Object.prototype.hasOwnProperty.call(meta,k))meta[k]=incomingMeta[k];
+  }
+  if(!meta.worker&&incomingMeta.worker)meta.worker=incomingMeta.worker;
+  this.saveP();this.saveM();
+  return {added,updated};
+ }
 }})();
