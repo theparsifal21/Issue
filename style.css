@@ -358,3 +358,35 @@ h1,h2,.brand b{font-family:var(--hd);font-weight:800;letter-spacing:-.02em}
  #tabs a.on svg{filter:drop-shadow(0 0 6px var(--ac))}
  main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 }
+
+/* Phone tuning */
+button,a{-webkit-tap-highlight-color:transparent}
+button,a,select,input,summary{touch-action:manipulation}
+@media(max-width:760px){
+ main{padding:calc(20px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+ input,select,textarea{font-size:16px}
+ button,select,input:not([type=range]):not([type=file]),.pri,.settings-file{min-height:44px}
+ main a:not(.card):not(.irow){display:inline-flex;align-items:center;min-height:44px}
+ h1{font-size:30px}
+ .tools{display:grid;grid-template-columns:1fr 1fr}
+ .tools input[type=search]{grid-column:1/-1}
+ .tools select{width:100%;min-width:0;padding-inline:8px}
+ .det{grid-template-columns:minmax(0,1fr)}
+ .det>.cv{width:150px;justify-self:center}
+ .det h1{text-align:center}
+ .det .row>*{flex:1 1 140px;justify-content:center}
+ .det dl{grid-template-columns:86px minmax(0,1fr)}
+ #tabs{left:8px;right:8px;padding:4px}
+ #tabs a{padding:8px 0;font-size:11px;letter-spacing:-.02em;overflow:hidden}
+ dialog{margin:auto 0 0;max-width:100%;border-radius:24px 24px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ .rd .ui{padding-left:8px;padding-right:8px;gap:6px}
+ .rtop b{flex:1 1 100%;order:-1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rtop span{flex:1}
+ .rd .ui button{min-width:44px}
+ .rbot select{flex:1 1 90px;min-width:0;padding-inline:6px}
+ .stage.scroll img{min-height:40vh}
+ #toast{bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+@media(max-width:340px){#tabs a{font-size:10px}#tabs a span{max-width:100%;text-overflow:ellipsis;overflow:hidden}}
+@media(hover:none){.card:hover,.irow:hover{transform:none}.hero:hover .bg{transform:none}}
+@media(max-width:760px){.tools select:only-of-type{grid-column:1/-1}}
