@@ -57,8 +57,8 @@ function openReader(root,{title,previous,next,pages,start,pdfs,onProgress,onExit
  stage.addEventListener('click',e=>{if(mode==='scroll'){toggleUI();return}const x=e.clientX/stage.clientWidth;if(x<.3)step(dir==='rtl'?1:-1);else if(x>.7)step(dir==='rtl'?-1:1);else toggleUI()});
  let sx=null;stage.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
  stage.addEventListener('touchend',e=>{if(sx==null||mode==='scroll'||zoom>1)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>60){e.preventDefault();step((dx<0)===(dir==='ltr')?1:-1)}});
- const keys=e=>{if(/INPUT|SELECT/.test(e.target.tagName)&&e.key!=='Escape')return;const k=e.key,r=dir==='rtl';
-  if(k==='ArrowRight')step(r?-1:1);else if(k==='ArrowLeft')step(r?1:-1);else if(k===' '&&mode!=='scroll'){e.preventDefault();step(1)}else if(k==='Escape'&&!document.fullscreenElement)onExit();else if(k==='f')$('#fs').click()};
+ const keys=e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.key!=='Escape')return;const k=e.key,r=dir==='rtl';
+  if(k==='ArrowRight')step(r?-1:1);else if(k==='ArrowLeft')step(r?1:-1);else if(k==='ArrowDown'){e.preventDefault();if(mode==='scroll'){const target=Math.min(total-1,p+1);stage.querySelector(`[data-i="${target}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}else step(1)}else if(k==='ArrowUp'&&mode==='scroll'){e.preventDefault();const target=Math.max(0,p-1);stage.querySelector(`[data-i="${target}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}else if(k===' '&&mode!=='scroll'){e.preventDefault();step(1)}else if(k==='Escape'&&!document.fullscreenElement)onExit();else if(k==='f')$('#fs').click()};
  document.addEventListener('keydown',keys);
  const pref=()=>{Store.meta.prefs={...Store.meta.prefs,mode,fit,dir,zoom};Store.saveM()};
  $('#x').onclick=()=>onExit();$('#pi').onclick=()=>onPrevIssue();$('#ni').onclick=()=>onNextIssue();
